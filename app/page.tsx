@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SITE_ROUTES } from "@/src/lib/site";
 import Hero from "@/components/Hero";
 import Problem from "@/components/Problem";
+import NextSixMonths from "@/src/components/urgency/NextSixMonths";
 import HowItWorks from "@/components/HowItWorks";
 import DoseReport from "@/components/DoseReport";
 import ForParents from "@/components/ForParents";
@@ -25,6 +26,7 @@ export default function Home() {
     <main>
       <Hero />
       <Problem />
+      <NextSixMonths />
       <HowItWorks />
       <DoseReport />
       <ForParents />
