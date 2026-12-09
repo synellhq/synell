@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import { AGE_RANGES, ageLabel, validateInterview } from "@/src/lib/interview-form";
 import type { InterviewErrors } from "@/src/lib/interview-form";
 
-const CONTROL = "min-h-11 w-full min-w-0 rounded-md border border-border bg-card px-3";
+const CONTROL = "min-h-11 w-full min-w-0 rounded-md border border-muted bg-card px-3";
 const LABEL = "text-sm font-medium text-ink";
 
 export default function InterviewForm() {
@@ -26,7 +26,7 @@ export default function InterviewForm() {
 
   if (done) {
     return (
-      <p className="text-lg font-medium text-ink" role="status">
+      <p className="text-lg font-medium break-words text-ink" role="status">
         Thanks, we&apos;ll email you to set up a time.
       </p>
     );
@@ -49,7 +49,7 @@ export default function InterviewForm() {
           className={CONTROL}
         />
         {errors.name ? (
-          <p id="interview-name-error" role="alert" className="text-sm text-ink">
+          <p id="interview-name-error" role="alert" className="text-sm break-words text-ink">
             {errors.name}
           </p>
         ) : null}
@@ -70,7 +70,7 @@ export default function InterviewForm() {
           className={CONTROL}
         />
         {errors.email ? (
-          <p id="interview-email-error" role="alert" className="text-sm text-ink">
+          <p id="interview-email-error" role="alert" className="text-sm break-words text-ink">
             {errors.email}
           </p>
         ) : null}
@@ -94,7 +94,7 @@ export default function InterviewForm() {
           <option value="adult">Young adult</option>
         </select>
         {errors.role ? (
-          <p id="interview-role-error" role="alert" className="text-sm text-ink">
+          <p id="interview-role-error" role="alert" className="text-sm break-words text-ink">
             {errors.role}
           </p>
         ) : null}
@@ -120,7 +120,7 @@ export default function InterviewForm() {
           ))}
         </select>
         {errors.ageRange ? (
-          <p id="interview-age-error" role="alert" className="text-sm text-ink">
+          <p id="interview-age-error" role="alert" className="text-sm break-words text-ink">
             {errors.ageRange}
           </p>
         ) : null}

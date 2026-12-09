@@ -18,6 +18,10 @@ const FAQS = [
     a: "No. Synell is not clinically validated yet. It shows your own data and does not replace your prescriber.",
   },
   {
+    q: "Is the 60-second check validated?",
+    a: "Not yet. It's built on reaction-time measures that research shows change with ADHD medication in longer tests. We're testing the short version now and will publish what we find. Your prescriber decides; Synell shows patterns.",
+  },
+  {
     q: "Do I need a watch?",
     a: "No. Apple Watch or WHOOP sleep and heart-rate data is optional.",
   },
@@ -34,10 +38,10 @@ export default function FAQ() {
       <div className="mt-8 max-w-2xl divide-y divide-border border-y border-border">
         {FAQS.map(({ q, a }) => (
           <details key={q} className="py-1">
-            <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand">
+            <summary className="flex min-h-11 cursor-pointer break-words items-center text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand">
               {q}
             </summary>
-            <p className="pb-3 text-base text-muted">{a}</p>
+            <p className="pb-3 text-base break-words text-muted">{a}</p>
           </details>
         ))}
       </div>

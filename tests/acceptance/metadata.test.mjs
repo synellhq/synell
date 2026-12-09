@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+function read(rel) {
+  const p = join(root, rel);
+  assert.ok(existsSync(p), `${rel} should exist`);
+  return readFileSync(p, "utf8");
+}
+
+function expandHex(h) {
+  let s = h.replace(/^#/, "").toLowerCase();
+  if (s.length === 3 || s.length === 4) s = s.split("").map((c) => c + c).join("");
+  return "#" + s.slice(0, 6);
+}
+
+function stripComments(src) {
+  return src
+    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+}
+
+const ALLOWED = new Set(["#f7f7f5", "#16181d", "#1f7a5c", "#d6eadf", "#6b6f76", "#ffffff"]);
+const BANNED = /validated|proven|clinically|\bFDA\b|guarantee|accurate|testimonial/i;
+
+function metadataBlock() {
+  const src = stripComments(read("app/layout.tsx"));
+  const i = src.search(/export\s+const\s+metadata\b/);
+  assert.ok(i >= 0, "layout exports metadata");
+  return src;
+}
+
+test("layout metadata has title 'Synell' and the BRAND.md description", () => {
+  const src = metadataBlock();
+  assert.match(src, /title\s*:\s*["'`]Synell["'`]/, "title is 'Synell'");
+  assert.ok(src.includes("ADHD treatment is guesswork. Synell gives it data."), "description uses the BRAND.md one-liner");
+  assert.doesNotMatch(src, /Synell is in development/, "placeholder description removed");
+  assert.doesNotMatch(src, BANNED, "no validation claims in metadata");
+});
+
+test("layout metadata sets metadataBase, openGraph and twitter", () => {
+  const src = metadataBlock();
+  assert.match(src, /metadataBase\s*:\s*new\s+URL\(\s*["'`]https?:\/\/[^"'`]+["'`]\s*\)/, "metadataBase is a URL");
+  assert.match(src, /openGraph\s*:\s*\{/, "openGraph set");
+  assert.match(src, /twitter\s*:\s*\{/, "twitter set");
+  assert.match(src, /card\s*:\s*["'`]summary_large_image["'`]/, "twitter card is summary_large_image");
+});
+
+test("layout keeps font, html and body attributes", () => {
+  const src = read("app/layout.tsx");
+  assert.match(src, /Inter_Tight\(/);
+  assert.match(src, /<html\b[^>]*lang="en"[^>]*data-kind="software"/);
+  assert.match(src, /<Nav\s*\/>/);
+  assert.match(src, /<Footer\s*\/>/);
+});
+
+function checkImageFile(rel) {
+  const raw = read(rel);
+  const src = stripComments(raw);
+  assert.match(src, /import\s*\{[^}]*\bImageResponse\b[^}]*\}\s*from\s*["']next\/og["']/, `${rel} imports ImageResponse from next/og`);
+  assert.match(src, /export\s+default\s+(async\s+)?function/, `${rel} has a default export function`);
+  assert.match(src, /new\s+ImageResponse\(/, `${rel} returns an ImageResponse`);
+  assert.match(src, /export\s+const\s+contentType\s*=\s*["']image\/png["']/, `${rel} is a PNG`);
+  const hexes = [...src.matchAll(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)].map((m) => expandHex(m[0]));
+  assert.ok(hexes.length >= 2, `${rel} uses palette hexes`);
+  const bad = hexes.filter((h) => !ALLOWED.has(h));
+  assert.deepEqual(bad, [], `${rel} uses only palette hexes`);
+  assert.doesNotMatch(src, /gradient/i, `${rel} has no gradients`);
+  assert.doesNotMatch(src, BANNED, `${rel} has no validation claims`);
+  return src;
+}
+
+test("app/opengraph-image.tsx is a 1200x630 PNG with the lowercase wordmark", () => {
+  const src = checkImageFile("app/opengraph-image.tsx");
+  assert.match(src, /export\s+const\s+size\s*=\s*\{\s*width\s*:\s*1200\s*,\s*height\s*:\s*630\s*\}/, "size 1200x630");
+  assert.match(src, /export\s+const\s+alt\s*=/, "exports alt text");
+  assert.match(src, /[>"'`]\s*synell\s*[<"'`]/, "renders the lowercase 'synell' wordmark");
+  assert.ok(src.toLowerCase().includes("#1f7a5c"), "uses the brand green");
+});
+
+test("app/icon.tsx is a small PNG from the wordmark initial 's'", () => {
+  const src = checkImageFile("app/icon.tsx");
+  const m = src.match(/export\s+const\s+size\s*=\s*\{\s*width\s*:\s*(\d+)\s*,\s*height\s*:\s*(\d+)\s*\}/);
+  assert.ok(m, "exports size");
+  assert.equal(m[1], m[2], "icon is square");
+  assert.ok(Number(m[1]) >= 16 && Number(m[1]) <= 64, "icon is small (16-64px)");
+  assert.match(src, /[>"'`]\s*s\s*[<"'`]/, "renders the lowercase initial 's'");
+});

@@ -10,9 +10,26 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
+const description =
+  "ADHD treatment is guesswork. Synell gives it data. A 60-second daily brain check becomes a one-page Dose Report for your prescriber.";
+
 export const metadata: Metadata = {
+  // placeholder: replace with the real production domain
+  metadataBase: new URL("https://synell.com"),
   title: "Synell",
-  description: "Synell is in development. Join the waitlist for early access.",
+  description,
+  openGraph: {
+    title: "Synell",
+    description,
+    siteName: "Synell",
+    type: "website",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Synell",
+    description,
+  },
 };
 
 export default function RootLayout({

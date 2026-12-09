@@ -1,5 +1,5 @@
 import Section from "@/components/Section";
-import { SAMPLE_REPORT } from "@/src/lib/sample-report";
+import { SAMPLE_REPORT, averageBand, checksLabel } from "@/src/lib/sample-report";
 import { linearScale, seriesToPath } from "@/src/lib/chart";
 
 const W = 480;
@@ -80,6 +80,112 @@ function DoseChart() {
         </g>
       ))}
     </svg>
+  );
+}
+
+function WeeklyAverages() {
+  return (
+    <div className="min-w-0">
+      <h3 className="text-base font-semibold text-ink">Weekly average focus score</h3>
+      <p className="mt-1 text-xs text-muted">Shaded band shows how sure. Sample data.</p>
+      <ul className="mt-3 space-y-3">
+        {SAMPLE_REPORT.doses.map((d) => {
+          const label = checksLabel(d.name, d.weekly.checks);
+          const band = averageBand(d.weekly, SAMPLE_REPORT.minChecks);
+          return (
+            <li key={d.name} className="min-w-0">
+              <p className="text-base text-ink">{label}</p>
+              {band.thin ? (
+                <p className="text-sm text-muted">{SAMPLE_REPORT.thinDataNote}</p>
+              ) : (
+                <div className="mt-1 flex items-center gap-3">
+                  <div
+                    className="relative h-3 min-w-0 flex-1 rounded-[6px] bg-brand-soft"
+                    role="img"
+                    aria-label={`${label}: average ${d.weekly.mean}, range ${d.weekly.low} to ${d.weekly.high}`}
+                  >
+                    <div
+                      data-range
+                      className="absolute inset-y-0 rounded-[6px] bg-brand/40"
+                      style={{ left: `${band.left}%`, width: `${band.width}%` }}
+                    />
+                    <div
+                      className="absolute inset-y-0 w-0.5 bg-ink"
+                      style={{ left: `${band.mean}%` }}
+                    />
+                  </div>
+                  <span className="w-8 shrink-0 text-right tabular-nums text-ink">
+                    {d.weekly.mean}
+                  </span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function LoggedEffects() {
+  const le = SAMPLE_REPORT.loggedEffects;
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-base font-semibold text-ink">Mood, appetite and sleep</h3>
+        <span className="rounded-[8px] bg-brand-soft px-3 py-1 text-xs font-semibold text-ink">
+          {le.label}
+        </span>
+      </div>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left text-xs tabular-nums">
+          <caption className="pb-2 text-left text-xs text-muted">{le.caption}</caption>
+          <thead>
+            <tr className="border-b border-border">
+              <td className="py-1 pr-1" />
+              {le.hours.map((h) => (
+                <th key={h} scope="col" className="px-1 py-1 font-semibold text-ink">
+                  {`${h} h`}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {le.rows.map((row) => (
+              <tr key={row.name} className="border-b border-border">
+                <th scope="row" className="py-1 pr-1 font-medium text-ink">
+                  {row.name}
+                </th>
+                {row.ratings.map((v, i) => {
+                  const h = le.hours[i];
+                  if (v === null) {
+                    return (
+                      <td key={h} aria-label="not logged" className="px-1 py-1 text-muted">
+                        –
+                      </td>
+                    );
+                  }
+                  const level = le.levels[v - 1];
+                  const dot = v === le.levels.length ? "bg-brand" : "bg-brand-soft";
+                  return (
+                    <td
+                      key={h}
+                      aria-label={`${row.name} at ${h} h: ${level}`}
+                      className="px-1 py-1 text-ink"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <span className={`inline-block h-2 w-2 rounded-full ${dot}`} />
+                        {level}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -173,6 +279,8 @@ export default function DoseReport() {
           <div className="min-w-0 space-y-4">
             <ReportHeader />
             <DoseChart />
+            <WeeklyAverages />
+            <LoggedEffects />
           </div>
           <div className="min-w-0 space-y-6">
             <ComparisonTable />
