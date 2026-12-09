@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { CHECKINS_PER_WEEK, HORIZON_WEEKS, type UrgencyResult } from "@/src/lib/urgency";
+import Playhead, { countsByWeek } from "@/src/components/urgency/Playhead";
 
 const MONTHS = [1, 2, 3, 4, 5, 6];
 const TRANSITION = "top 200ms ease, left 200ms ease, height 200ms ease, width 200ms ease";
@@ -23,8 +24,10 @@ const POINT = "absolute top-[var(--p)] sm:top-0 sm:left-[var(--p)]";
 const SPAN =
   "absolute inset-x-0 top-[var(--p)] h-[var(--s)] sm:inset-x-auto sm:top-0 sm:left-[var(--p)] sm:h-full sm:w-[var(--s)]";
 
-export default function Lanes({ result }: { result: UrgencyResult }) {
+export default function Lanes({ result, week = HORIZON_WEEKS }: { result: UrgencyResult; week?: number }) {
   const { guesswork, daily } = result;
+  const shownWeek = Number.isFinite(week) ? Math.min(HORIZON_WEEKS, Math.max(0, Math.round(week))) : HORIZON_WEEKS;
+  const byWeek = countsByWeek(result, shownWeek);
   const reportVisits = daily.visits.filter((v) => v.bringsReport);
   const ticks = Array.from({ length: HORIZON_WEEKS * CHECKINS_PER_WEEK }, (_, i) => i);
   const bars = Array.from(
@@ -38,7 +41,7 @@ export default function Lanes({ result }: { result: UrgencyResult }) {
       aria-label="Comparison over 26 weeks: with guesswork, visits rely on memory between appointments; with daily data, a weekly summary and Dose Report come to each visit"
       className="w-full max-w-full rounded-md border border-border bg-card p-3 sm:p-4"
     >
-      <div className="grid h-[560px] grid-cols-[3.5rem_1fr_1fr] gap-2 sm:h-auto sm:grid-cols-1 sm:gap-3">
+      <div className="relative grid h-[560px] grid-cols-[3.5rem_1fr_1fr] gap-2 sm:h-auto sm:grid-cols-1 sm:gap-3">
         {/* Axis */}
         <div className="flex flex-col sm:block">
           <div aria-hidden="true" className="h-5 sm:hidden" />
@@ -124,7 +127,13 @@ export default function Lanes({ result }: { result: UrgencyResult }) {
             ))}
           </div>
         </div>
+
+        <Playhead week={shownWeek} />
       </div>
+      <p className="mt-2 text-xs text-muted">
+        {byWeek.visits} {byWeek.visits === 1 ? "visit" : "visits"} by week {shownWeek} · {byWeek.checkins} check-ins by
+        week {shownWeek}
+      </p>
     </div>
   );
 }

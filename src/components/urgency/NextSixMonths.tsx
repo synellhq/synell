@@ -1,17 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Section from "@/components/Section";
 import Button from "@/components/Button";
 import Cite from "@/components/Cite";
 import Controls from "@/src/components/urgency/Controls";
 import Lanes from "@/src/components/urgency/Lanes";
+import { usePlayhead } from "@/src/components/urgency/Playhead";
 import { getFact, type Fact, type FactId } from "@/src/lib/facts";
 import { buildUrgency, DEFAULT_INPUT, DISCLAIMER, type UrgencyInput } from "@/src/lib/urgency";
 
 export default function NextSixMonths() {
   const [input, setInput] = useState<UrgencyInput>({ ...DEFAULT_INPUT, cadence: "quarterly" });
   const result = useMemo(() => buildUrgency(input), [input]);
+  const lanesRef = useRef<HTMLDivElement>(null);
+  const { week, reducedMotion, play, reset } = usePlayhead(lanesRef);
 
   const facts = result.contextFactIds
     .map((id) => ({ id, fact: getFact(id) }))
@@ -34,9 +37,19 @@ export default function NextSixMonths() {
       <div className="mt-8 grid gap-8 md:grid-cols-12">
         <div className="md:col-span-4">
           <Controls value={input} onChange={setInput} />
+          <div className="mt-4 flex flex-wrap gap-3">
+            {!reducedMotion && (
+              <Button variant="secondary" className="motion-reduce:hidden" onClick={play}>
+                Play six months
+              </Button>
+            )}
+            <Button variant="secondary" onClick={reset}>
+              Reset
+            </Button>
+          </div>
         </div>
-        <div className="md:col-span-8">
-          <Lanes result={result} />
+        <div ref={lanesRef} className="md:col-span-8">
+          <Lanes result={result} week={week} />
         </div>
       </div>
 
