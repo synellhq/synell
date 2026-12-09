@@ -25,7 +25,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
     title: "About Synell",
     description:
       "Who is building Synell and why: tracking daily focus so families and prescribers can see patterns instead of guessing.",
-    live: false,
+    live: true,
   },
   {
     path: "/privacy",

@@ -23,8 +23,8 @@ test('path shape', () => {
   }
 });
 
-test('LIVE_ROUTES is / and /sources', () => {
-  assert.deepEqual(LIVE_ROUTES.map((r) => r.path), ['/', '/sources']);
+test('LIVE_ROUTES is /, /sources and /about', () => {
+  assert.deepEqual(LIVE_ROUTES.map((r) => r.path), ['/', '/sources', '/about']);
 });
 
 test('canonicalUrl', () => {

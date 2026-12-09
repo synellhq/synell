@@ -97,8 +97,8 @@ test("registry has the six routes with unique titles, descriptions and paths, de
   assert.equal(new Set(routes.map((r) => r.title)).size, routes.length, "titles unique");
   assert.equal(new Set(routes.map((r) => r.description)).size, routes.length, "descriptions unique");
   const live = routes.filter((r) => r.live).map((r) => r.path).sort();
-  assert.deepEqual(live, ["/", "/sources"], "only / and /sources are live");
-  assert.deepEqual(site.LIVE_ROUTES.map((r) => r.path).sort(), ["/", "/sources"]);
+  assert.deepEqual(live, ["/", "/about", "/sources"], "only /, /about and /sources are live");
+  assert.deepEqual(site.LIVE_ROUTES.map((r) => r.path).sort(), ["/", "/about", "/sources"]);
 });
 
 test("canonicalUrl builds absolute URLs with no double slashes", async () => {
@@ -128,9 +128,9 @@ test("sitemap lists exactly the live routes from SITE_URL with a fresh lastModif
   const entries = await mod.default();
   assert.ok(Array.isArray(entries));
   const urls = entries.map((e) => e.url).sort();
-  assert.deepEqual(urls, ["https://synell.example/", "https://synell.example/sources"]);
+  assert.deepEqual(urls, ["https://synell.example/", "https://synell.example/about", "https://synell.example/sources"]);
   for (const u of urls) noDoubleSlash(u);
-  for (const p of ["/about", "/privacy", "/terms", "/cookies"]) {
+  for (const p of ["/privacy", "/terms", "/cookies"]) {
     assert.ok(!urls.some((u) => u.endsWith(p)), `${p} is not in the sitemap yet`);
   }
   for (const e of entries) {
