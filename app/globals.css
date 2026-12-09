@@ -47,6 +47,24 @@ body {
 
 .draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
+.rail-fill { transform-origin: top; transform: scaleY(var(--rail-fill, 1)); }
+@media (min-width: 768px) {
+  .rail-fill { transform-origin: left; transform: scaleX(var(--rail-fill, 1)); }
+}
+.rail-steps[data-active] .rail-num { color: var(--color-muted); }
+.rail-steps[data-active="0"] > li:nth-child(1) .rail-num,
+.rail-steps[data-active="1"] > li:nth-child(2) .rail-num,
+.rail-steps[data-active="2"] > li:nth-child(3) .rail-num { color: var(--color-brand); }
+
+@keyframes rail-fill-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes rail-fill-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .hero-enter > * {
@@ -58,6 +76,15 @@ body {
       animation: draw-line linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 50%;
+    }
+    .rail-section { view-timeline: --hiw-rail block; }
+    .rail-fill {
+      animation: rail-fill-y linear both;
+      animation-timeline: --hiw-rail;
+      animation-range: entry 20% cover 60%;
+    }
+    @media (min-width: 768px) {
+      .rail-fill { animation-name: rail-fill-x; }
     }
   }
 }
@@ -75,4 +102,5 @@ body {
     scroll-behavior: auto !important;
   }
   .draw-line { animation: none; stroke-dashoffset: 0 !important; }
+  .rail-fill { animation: none; transform: none; }
 }
