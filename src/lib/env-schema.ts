@@ -18,6 +18,7 @@ export type Env = {
   SUPABASE_SERVICE_ROLE_KEY: string | undefined;
   RESEND_API_KEY: string | undefined;
   EMAIL_FROM: string | undefined;
+  TRUST_PROXY: boolean;
 };
 
 export type Features = { supabase: boolean; email: boolean; admin: boolean };
@@ -37,6 +38,7 @@ const KEYS = [
   "SUPABASE_SERVICE_ROLE_KEY",
   "RESEND_API_KEY",
   "EMAIL_FROM",
+  "TRUST_PROXY",
 ] as const;
 
 type Key = (typeof KEYS)[number];
@@ -196,6 +198,19 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
   const signupCap = cap("SIGNUP_DAILY_CAP", 2000);
   const eventsCap = cap("EVENTS_DAILY_CAP", 20000);
 
+  // proxy
+  let trustProxy = true;
+  if (raw.TRUST_PROXY !== undefined) {
+    const v = raw.TRUST_PROXY.toLowerCase();
+    if (v === "true" || v === "1") {
+      trustProxy = true;
+    } else if (v === "false" || v === "0") {
+      trustProxy = false;
+    } else {
+      problem("TRUST_PROXY", "not a boolean", "set it to true or false, or unset it to use true");
+    }
+  }
+
   // storage
   let storage: StorageDriver = "file";
   if (raw.STORAGE_DRIVER !== undefined) {
@@ -239,6 +254,7 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
       SUPABASE_SERVICE_ROLE_KEY: supaKey,
       RESEND_API_KEY: resendKey,
       EMAIL_FROM: emailFrom,
+      TRUST_PROXY: trustProxy,
     },
     features: { supabase: supabaseOn, email: emailOn, admin: adminOn },
     warnings,
