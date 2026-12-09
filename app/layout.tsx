@@ -3,6 +3,8 @@ import { Inter_Tight } from "next/font/google";
 import { headers } from "next/headers";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import ConsentBanner from "@/src/components/ConsentBanner";
+import { resolveConsent } from "@/src/lib/consent";
 import { SITE_ROUTES } from "@/src/lib/site";
 import "./globals.css";
 
@@ -47,7 +49,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Reading headers makes pages render dynamically so Next stamps the CSP nonce.
-  await headers();
+  const h = await headers();
+  const consent = resolveConsent(h);
   return (
     <html lang="en" data-kind="software" className={interTight.variable}>
       <body className="bg-surface text-ink font-sans antialiased">
@@ -62,6 +65,7 @@ export default async function RootLayout({
           {children}
         </div>
         <Footer />
+        <ConsentBanner consent={consent} />
       </body>
     </html>
   );

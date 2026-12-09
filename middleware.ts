@@ -8,7 +8,7 @@ import {
 
 const isProd = env.NODE_ENV === "production";
 
-const POST_ONLY_API = ["/api/waitlist", "/api/interview"];
+const POST_ONLY_API = ["/api/waitlist", "/api/interview", "/api/consent"];
 
 export function middleware(request: NextRequest) {
   if (POST_ONLY_API.includes(request.nextUrl.pathname) && request.method !== "POST") {
