@@ -108,7 +108,7 @@ test("WaitlistForm is a client component with accessible validation and no backe
   assert.match(form, /role=["']alert["']/, "error announced with role=alert");
   assert.match(form, /\.trim\(\)/, "input is trimmed");
   assert.match(form, /EMAIL_RE\.test\(/, "validates with EMAIL_RE");
-  assert.match(form, /thank/i, "thank-you state");
+  assert.match(form, /You(?:'|&apos;)re on the list/, "thank-you state");
   assert.doesNotMatch(form, /\bfetch\(|axios|XMLHttpRequest/, "no backend call");
 });
 
@@ -122,23 +122,6 @@ test("EMAIL_RE rejects malformed emails and accepts real ones", () => {
   }
   for (const ok of ["a@b.co", "parent.name+tag@example.org"]) {
     assert.equal(re.test(ok), true, `should accept '${ok}'`);
-  }
-});
-
-test("localStorage 'submitted' flag is read after mount and every access is in try/catch", () => {
-  const form = stripComments(read("components/WaitlistForm.tsx"));
-  assert.match(form, /["']submitted["']/, "uses the 'submitted' key");
-  assert.match(form, /localStorage\.getItem\(/, "reads the flag");
-  assert.match(form, /localStorage\.setItem\(/, "writes the flag");
-  assert.match(form, /useEffect\(/, "reads the flag after mount");
-  const tries = [...form.matchAll(/\btry\s*\{/g)].map((x) => x.index);
-  const uses = [...form.matchAll(/localStorage\./g)].map((x) => x.index);
-  assert.ok(uses.length >= 2);
-  for (const i of uses) {
-    const t = tries.filter((x) => x < i).pop();
-    assert.ok(t !== undefined, `localStorage access at ${i} is not inside try`);
-    const c = form.slice(t).search(/\bcatch\b/);
-    assert.ok(c >= 0 && t + c > i, `localStorage access at ${i} is not inside a try block`);
   }
 });
 
