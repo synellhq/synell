@@ -9,7 +9,8 @@ npm run dev        # start the dev server
 npm run build      # production server build
 npm run lint       # ESLint (flat config: next/core-web-vitals + next/typescript)
 npm run typecheck  # tsc --noEmit
-npm test           # node --test tests/acceptance/*.test.mjs
+npm test           # runs the unit tests, then the acceptance tests
+npm run test:unit  # node:test unit tests in tests/unit (no extra dependencies)
 ```
 
 `npm run build` produces a server build in `.next`; run it with `next start`.
