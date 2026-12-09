@@ -75,14 +75,14 @@ test("every input combination (45) gives the right lanes and context facts", asy
     for (const gap of g.gaps) assert.equal(gap.label, "decided from memory");
 
     const d = r.daily;
-    assert.equal(d.checksPerDay, 2, `checksPerDay ${tag}`);
-    assert.equal(d.checkins, 364, `checkins ${tag}`);
-    assert.equal(d.checkinsLabel, "if both daily checks are done");
+    assert.equal(d.checksPerWeek, 5, `checksPerWeek ${tag}`);
+    assert.equal(d.checkins, 130, `checkins ${tag}`);
+    assert.equal(d.checkinsLabel, "check-ins your prescriber can see (about 5 a week)");
     assert.equal(d.weeklySummaryFromWeek, 2);
-    assert.equal(d.firstReportWeek, 3);
+    assert.equal(d.firstReportWeek, 4);
     assert.deepEqual(
       d.visits,
-      WEEKS[input.cadence].map((week) => ({ week, bringsReport: week >= 3 })),
+      WEEKS[input.cadence].map((week) => ({ week, bringsReport: week >= 4 })),
       `daily visits ${tag}`,
     );
 

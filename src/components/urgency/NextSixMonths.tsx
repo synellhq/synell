@@ -59,8 +59,7 @@ export default function NextSixMonths() {
           <dt className="sr-only">Check-ins</dt>
           <dd>
             <span className="text-4xl font-semibold tabular-nums text-ink">{result.daily.checkins}</span>
-            <span className="mt-1 block text-muted">check-ins your prescriber can see</span>
-            <span className="mt-1 block text-sm text-muted">{result.daily.checkinsLabel}</span>
+            <span className="mt-1 block text-muted">{result.daily.checkinsLabel}</span>
           </dd>
         </div>
       </dl>

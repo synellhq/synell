@@ -141,14 +141,14 @@ test("controls take 4/12 and lanes 8/12 of the grid", async () => {
   assert.match(textOf(html), /Guesswork/, "renders Lanes");
 });
 
-test("defaults render 3 / 43 / 364 in tabular numerals with labels", async () => {
+test("defaults render 3 / 43 / 130 in tabular numerals with labels", async () => {
   const html = await render();
   const nums = [...html.matchAll(/<[a-z]+\b[^>]*class="[^"]*\btabular-nums\b[^"]*"[^>]*>\s*([^<]*?)\s*</g)].map((m) => m[1]);
-  for (const n of ["3", "43", "364"]) assert.ok(nums.includes(n), `tabular-nums counter shows ${n} (found ${JSON.stringify(nums)})`);
+  for (const n of ["3", "43", "130"]) assert.ok(nums.includes(n), `tabular-nums counter shows ${n} (found ${JSON.stringify(nums)})`);
   const i3 = nums.indexOf("3");
   const i43 = nums.indexOf("43");
-  const i364 = nums.indexOf("364");
-  assert.ok(i3 < i43 && i43 < i364, "counters ordered visits, weekdays between visits, check-ins");
+  const i130 = nums.indexOf("130");
+  assert.ok(i3 < i43 && i43 < i130, "counters ordered visits, weekdays between visits, check-ins");
   const text = textOf(html).toLowerCase();
   assert.match(text, /visits/, "visits label");
   assert.match(text, /weekdays between visits/, "weekdays between visits label");
@@ -162,7 +162,7 @@ test("aria-live polite summary reflects the current result", async () => {
   const sentence = textOf(m[2]).trim();
   assert.ok(sentence.length > 20, "summary is a sentence");
   assert.match(sentence, /\b3\b/, "summary mentions the 3 visits");
-  assert.match(sentence, /\b364\b/, "summary mentions the 364 check-ins");
+  assert.match(sentence, /\b130\b/, "summary mentions the 130 check-ins");
 });
 
 test("ending line and CTA wording, href and data-source", async () => {

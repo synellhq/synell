@@ -32,8 +32,8 @@ for (const input of rows) {
     const r = buildUrgency(input);
     assert.equal(r.guesswork.visits, VISITS[input.cadence]);
     assert.equal(r.guesswork.weekdaysBetweenVisits, WEEKDAYS[input.cadence]);
-    assert.equal(r.daily.checkins, 364);
-    assert.equal(r.daily.firstReportWeek, 3);
+    assert.equal(r.daily.checkins, 130);
+    assert.equal(r.daily.firstReportWeek, 4);
     assert.deepEqual(r.contextFactIds, expected(input.who, input.age, input.stage, input.cadence));
     for (const id of r.contextFactIds) assert.ok(FACT_IDS.includes(id));
   });
