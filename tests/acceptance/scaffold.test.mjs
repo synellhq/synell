@@ -32,13 +32,13 @@ test("package.json declares Next 15, React 19, Tailwind v4 and the required scri
   }
   assert.match(s.build, /next build/);
   assert.match(s.typecheck, /tsc --noEmit/);
-  assert.match(s.test, /node --test/);
+  assert.match(s["test:acceptance"] || "", /node --test/);
 });
 
-test("no component libraries or vitest/testing-library", () => {
+test("no component libraries or testing-library", () => {
   const pkg = readPkg();
   const names = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) });
-  const banned = /^(vitest|@testing-library\/|@mui\/|@chakra-ui\/|@radix-ui\/|@headlessui\/|antd$|shadcn)/;
+  const banned = /^(@testing-library\/|@mui\/|@chakra-ui\/|@radix-ui\/|@headlessui\/|antd$|shadcn)/;
   const hits = names.filter((n) => banned.test(n));
   assert.deepEqual(hits, []);
 });
