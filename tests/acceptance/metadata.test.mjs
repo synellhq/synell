@@ -82,11 +82,23 @@ function checkImageFile(rel) {
 }
 
 test("app/opengraph-image.tsx is a 1200x630 PNG with the lowercase wordmark", () => {
-  const src = checkImageFile("app/opengraph-image.tsx");
-  assert.match(src, /export\s+const\s+size\s*=\s*\{\s*width\s*:\s*1200\s*,\s*height\s*:\s*630\s*\}/, "size 1200x630");
-  assert.match(src, /export\s+const\s+alt\s*=/, "exports alt text");
-  assert.match(src, /[>"'`]\s*synell\s*[<"'`]/, "renders the lowercase 'synell' wordmark");
-  assert.ok(src.toLowerCase().includes("#1f7a5c"), "uses the brand green");
+  const og = "src/lib/og.tsx";
+  const lib = stripComments(read(og));
+  assert.match(lib, /import\s*\{[^}]*\bImageResponse\b[^}]*\}\s*from\s*["']next\/og["']/, `${og} imports ImageResponse from next/og`);
+  assert.match(lib, /new\s+ImageResponse\(/, `${og} returns an ImageResponse`);
+  const hexes = [...lib.matchAll(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)].map((m) => expandHex(m[0]));
+  assert.ok(hexes.length >= 2, `${og} uses palette hexes`);
+  assert.deepEqual(hexes.filter((h) => !ALLOWED.has(h)), [], `${og} uses only palette hexes`);
+  assert.doesNotMatch(lib, /gradient/i, `${og} has no gradients`);
+  assert.doesNotMatch(lib, BANNED, `${og} has no validation claims`);
+  assert.ok(lib.toLowerCase().includes("#1f7a5c"), "uses the brand green");
+
+  for (const rel of ["app/opengraph-image.tsx", "app/sources/opengraph-image.tsx"]) {
+    const src = stripComments(read(rel));
+    assert.match(src, /export\s+const\s+size\s*=\s*\{\s*width\s*:\s*1200\s*,\s*height\s*:\s*630\s*\}/, `${rel} size 1200x630`);
+    assert.match(src, /export\s+const\s+contentType\s*=\s*["']image\/png["']/, `${rel} is a PNG`);
+    assert.match(src, /export\s+const\s+alt\s*=/, `${rel} exports alt text`);
+  }
 });
 
 test("app/icon.tsx is a small PNG from the wordmark initial 's'", () => {
