@@ -15,14 +15,14 @@ const palette = {
 };
 
 // Copied from src/components/brand/Logo.tsx (that Lockup renders a title, which satori can't handle).
-const MARK_NOISE = "M2 12 L4 7 L6 16 L8 9 L10 14 L12 12";
-const MARK_STEADY = "M12 12 H22";
+export const MARK_NOISE = "M2 12 L4 7 L6 16 L8 9 L10 14 L12 12";
+export const MARK_STEADY = "M12 12 H22";
 const WORDMARK =
   "M8 9.5 C7 8 3 8 3 10.5 C3 13 8 12.5 8 15.5 C8 18 3.5 18 2 16.5 M11 8 L14.5 15 M18 8 L13 22 M21 18 V8 M21 12 C21 8 28 8 28 12 V18 M31 13 H38 C38 8 31 8 31 13 C31 18 37 18.5 38 16 M42 4 V18 M46 4 V18";
 const LOCKUP_VIEWBOX = "0 0 80 24";
 const LOCKUP_WORDMARK_OFFSET = "translate(30 0)";
 
-const STROKE = {
+export const STROKE = {
   fill: "none",
   strokeWidth: 2,
   strokeLinecap: "round",

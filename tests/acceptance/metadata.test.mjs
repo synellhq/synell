@@ -101,11 +101,17 @@ test("app/opengraph-image.tsx is a 1200x630 PNG with the lowercase wordmark", ()
   }
 });
 
-test("app/icon.tsx is a small PNG from the wordmark initial 's'", () => {
-  const src = checkImageFile("app/icon.tsx");
-  const m = src.match(/export\s+const\s+size\s*=\s*\{\s*width\s*:\s*(\d+)\s*,\s*height\s*:\s*(\d+)\s*\}/);
-  assert.ok(m, "exports size");
-  assert.equal(m[1], m[2], "icon is square");
-  assert.ok(Number(m[1]) >= 16 && Number(m[1]) <= 64, "icon is small (16-64px)");
-  assert.match(src, /[>"'`]\s*s\s*[<"'`]/, "renders the lowercase initial 's'");
+test("app/icon.svg and app/icon.tsx carry the Synell mark", () => {
+  assert.ok(read("app/icon.svg").includes("M2 12 L4 7 L6 16 L8 9 L10 14 L12 12"), "icon.svg draws the mark");
+  const src = stripComments(read("app/icon.tsx"));
+  assert.match(src, /export\s+const\s+size\s*=\s*\{\s*width\s*:\s*32\s*,\s*height\s*:\s*32\s*\}/, "size 32x32");
+  assert.match(src, /export\s+const\s+contentType\s*=\s*["']image\/png["']/, "icon is a PNG");
+  assert.match(src, /export\s+default\s+(async\s+)?function/, "default export function");
+  assert.ok(/new\s+ImageResponse\(/.test(src) || /renderMarkIcon\(/.test(src), "renders an image");
+  const lib = stripComments(read("src/lib/icons.tsx"));
+  const hexes = [...lib.matchAll(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)].map((m) => expandHex(m[0]));
+  assert.ok(hexes.length >= 2, "icons.tsx uses palette hexes");
+  assert.deepEqual(hexes.filter((h) => !ALLOWED.has(h)), [], "icons.tsx uses only palette hexes");
+  assert.doesNotMatch(lib, /gradient/i, "no gradients");
+  assert.doesNotMatch(lib, BANNED, "no validation claims");
 });

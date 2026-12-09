@@ -27,6 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { env } = await import("@/src/lib/env");
   return {
     metadataBase: new URL(env.SITE_URL),
+    icons: { apple: "/apple-icon.png" },
     title: { default: "Synell — ADHD medication, measured", template: "%s · Synell" },
     description: homeDescription,
     openGraph: {
