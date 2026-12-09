@@ -1,80 +1,91 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Button from "@/components/Button";
 import { postJson, PostJsonError } from "@/src/lib/client/post";
+import { firstInvalid, mapSubmitError } from "@/src/lib/form-submit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export default function WaitlistForm() {
+export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("submitted")) setDone(true);
-    } catch {
-      // storage unavailable
-    }
-  }, []);
+  function focusFirst(errors: Record<string, string>) {
+    const key = firstInvalid(["email"], errors);
+    if (key === "email") emailRef.current?.focus();
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (submitting) return;
+    if (inFlight.current || submitting) return;
     const value = email.trim();
     if (!value || !EMAIL_RE.test(value)) {
       setError("Enter a valid email address.");
+      setFormError("");
+      emailRef.current?.focus();
       return;
     }
     setError("");
+    setFormError("");
+    inFlight.current = true;
     setSubmitting(true);
     try {
-      await postJson("/api/waitlist", { email: value });
+      await postJson("/api/waitlist", { email: value, company });
       setDone(true);
-      try {
-        localStorage.setItem("submitted", "1");
-      } catch {
-        // storage unavailable
-      }
     } catch (err) {
-      if (err instanceof PostJsonError) {
-        if (err.status === 400) {
-          const data = err.data as { fieldErrors?: Record<string, unknown> } | null;
-          const msg = data?.fieldErrors?.email;
-          setError(typeof msg === "string" ? msg : "Check your email address and try again.");
-        } else if (err.status === 429) {
-          setError("Too many tries. Please wait a minute and try again.");
-        } else {
-          setError("Something went wrong. Please try again.");
-        }
-      } else {
-        setError("Couldn't reach the server. Check your connection and try again.");
-      }
+      const failure =
+        err instanceof PostJsonError
+          ? mapSubmitError({ status: err.status, data: err.data })
+          : mapSubmitError(null);
+      setError(failure.fieldErrors.email ?? "");
+      setFormError(failure.formError);
+      focusFirst(failure.fieldErrors);
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
 
   if (done) {
     return (
-      <p id="waitlist" className="text-lg font-medium break-words text-ink" role="status">
-        Thanks, you&apos;re on the waitlist.
+      <p
+        id="waitlist"
+        data-source={source}
+        aria-live="polite"
+        className="text-lg font-medium break-words text-ink"
+      >
+        You&apos;re on the list. We&apos;ll email you once when Synell opens.
       </p>
     );
   }
 
   return (
-    <form id="waitlist" noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form
+      id="waitlist"
+      data-source={source}
+      noValidate
+      onSubmit={onSubmit}
+      className="flex flex-col gap-3"
+    >
       <label htmlFor="waitlist-email" className="text-sm font-medium text-ink">
         Email address
       </label>
+      <p className="min-h-5 text-sm break-words text-ink" role="alert">
+        {formError}
+      </p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input
           type="email"
           id="waitlist-email"
+          ref={emailRef}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -82,15 +93,29 @@ export default function WaitlistForm() {
           aria-describedby={error ? "waitlist-error" : undefined}
           className="min-h-11 w-full min-w-0 rounded-md border border-muted bg-card px-3"
         />
+        <div className="sr-only">
+          <input
+            type="text"
+            name="company"
+            id="waitlist-company"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            aria-hidden="true"
+            tabIndex={-1}
+            autoComplete="off"
+          />
+        </div>
         <Button type="submit" disabled={submitting}>
-          Join the waitlist
+          {submitting ? "Joining…" : "Join the waitlist"}
         </Button>
       </div>
-      {error ? (
-        <p id="waitlist-error" role="alert" className="text-sm break-words text-ink">
-          {error}
-        </p>
-      ) : null}
+      <p
+        id="waitlist-error"
+        role="alert"
+        className="min-h-5 text-sm break-words text-ink"
+      >
+        {error}
+      </p>
     </form>
   );
 }
