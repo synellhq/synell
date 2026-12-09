@@ -37,7 +37,7 @@ export default function WaitlistForm() {
 
   if (done) {
     return (
-      <p id="waitlist" className="text-lg font-medium text-ink" role="status">
+      <p id="waitlist" className="text-lg font-medium break-words text-ink" role="status">
         Thanks, you&apos;re on the waitlist.
       </p>
     );
@@ -57,12 +57,12 @@ export default function WaitlistForm() {
           onChange={(e) => setEmail(e.target.value)}
           aria-invalid={!!error}
           aria-describedby={error ? "waitlist-error" : undefined}
-          className="min-h-11 w-full min-w-0 rounded-md border border-border bg-card px-3"
+          className="min-h-11 w-full min-w-0 rounded-md border border-muted bg-card px-3"
         />
         <Button type="submit">Join the waitlist</Button>
       </div>
       {error ? (
-        <p id="waitlist-error" role="alert" className="text-sm text-ink">
+        <p id="waitlist-error" role="alert" className="text-sm break-words text-ink">
           {error}
         </p>
       ) : null}

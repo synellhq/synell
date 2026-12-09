@@ -40,7 +40,7 @@ export default function Nav() {
   }, [open]);
 
   const linkClass =
-    "inline-flex min-h-11 items-center text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-brand";
+    "inline-flex min-h-11 min-w-11 items-center text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-brand";
 
   return (
     <header className="relative z-50 border-b border-border bg-surface">

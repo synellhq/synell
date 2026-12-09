@@ -21,7 +21,7 @@ const base =
 const variants = {
   primary: "bg-brand text-white hover:bg-brand-hover active:bg-brand-pressed",
   secondary:
-    "bg-card border border-brand text-brand hover:bg-brand-soft active:border-brand-pressed active:text-brand-pressed",
+    "bg-card border border-brand text-brand hover:bg-brand-soft hover:text-brand-pressed active:border-brand-pressed active:text-brand-pressed",
 };
 
 export default function Button(props: ButtonProps) {

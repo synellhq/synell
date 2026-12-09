@@ -34,10 +34,10 @@ export default function FAQ() {
       <div className="mt-8 max-w-2xl divide-y divide-border border-y border-border">
         {FAQS.map(({ q, a }) => (
           <details key={q} className="py-1">
-            <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand">
+            <summary className="flex min-h-11 cursor-pointer break-words items-center text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand">
               {q}
             </summary>
-            <p className="pb-3 text-base text-muted">{a}</p>
+            <p className="pb-3 text-base break-words text-muted">{a}</p>
           </details>
         ))}
       </div>

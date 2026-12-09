@@ -17,7 +17,7 @@ export default function FocusChart() {
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
-      className="h-auto w-full"
+      className="h-auto w-full max-w-full"
       role="img"
       aria-label="Sample chart of a focus score from 7:00 to 18:00 with the dose time and working window marked. Sample data, not real."
     >
@@ -32,7 +32,7 @@ export default function FocusChart() {
         strokeWidth={1.5}
         strokeDasharray="4 3"
       />
-      <text x={doseX + 4} y={TOP + 10} className="fill-muted text-[11px]">
+      <text x={doseX + 4} y={TOP + 10} className="fill-muted text-[12px]">
         Dose
       </text>
       <path
@@ -49,7 +49,7 @@ export default function FocusChart() {
           x={x(t)}
           y={BOTTOM + 18}
           textAnchor="middle"
-          className="fill-muted text-[11px] tabular-nums"
+          className="fill-muted text-[12px] tabular-nums"
         >
           {`${t}:00`}
         </text>
