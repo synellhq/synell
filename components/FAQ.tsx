@@ -18,6 +18,10 @@ const FAQS = [
     a: "No. Synell is not clinically validated yet. It shows your own data and does not replace your prescriber.",
   },
   {
+    q: "Is the 60-second check validated?",
+    a: "Not yet. It's built on reaction-time measures that research shows change with ADHD medication in longer tests. We're testing the short version now and will publish what we find. Your prescriber decides; Synell shows patterns.",
+  },
+  {
     q: "Do I need a watch?",
     a: "No. Apple Watch or WHOOP sleep and heart-rate data is optional.",
   },

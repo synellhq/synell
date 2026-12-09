@@ -93,7 +93,8 @@ test("FAQ makes no validation claims and gives no dosing advice", () => {
   const t = faqText();
   const scrubbed = t
     .replace(/not (yet )?clinically validated( yet)?/gi, "")
-    .replace(/is synell clinically validated/gi, "");
+    .replace(/is synell clinically validated/gi, "")
+    .replace(/is the 60-second check validated/gi, "");
   assert.doesNotMatch(scrubbed, /validat|proven|\bFDA\b|guarantee|accurate|approved|cleared/i, "no validation claims");
   assert.doesNotMatch(t, /\b(recommend|suggest)s?\s+(a|the|your|which)?\s*(dose|dosage)/i, "no dose recommendations");
   assert.doesNotMatch(t, /\b(adjust|increase|lower|raise|change|reduce)\s+(your|the|their)\s+(dose|dosage)/i, "no dose change advice");
