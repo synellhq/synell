@@ -8,7 +8,20 @@ import {
 
 const isProd = env.NODE_ENV === "production";
 
+const POST_ONLY_API = ["/api/waitlist", "/api/interview"];
+
 export function middleware(request: NextRequest) {
+  if (POST_ONLY_API.includes(request.nextUrl.pathname) && request.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: {
+        Allow: "POST",
+        "Content-Type": "application/json",
+        ...buildSecurityHeaders({ nonce: generateNonce(), isProd }),
+      },
+    });
+  }
+
   const url = httpsRedirectUrl({
     proto: request.headers.get("x-forwarded-proto"),
     host: request.headers.get("host"),

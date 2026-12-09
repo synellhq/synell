@@ -5,23 +5,73 @@ import type { FormEvent } from "react";
 import Button from "@/components/Button";
 import { AGE_RANGES, ageLabel, validateInterview } from "@/src/lib/interview-form";
 import type { InterviewErrors } from "@/src/lib/interview-form";
+import { postJson, PostJsonError } from "@/src/lib/client/post";
 
 const CONTROL = "min-h-11 w-full min-w-0 rounded-md border border-muted bg-card px-3";
 const LABEL = "text-sm font-medium text-ink";
+const CONSENT_ERROR = "Tick the box so we can contact you";
+const FIELD_KEYS = ["name", "email", "role", "ageRange"] as const;
 
 export default function InterviewForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
   const [ageRange, setAgeRange] = useState("");
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<InterviewErrors>({});
+  const [consentError, setConsentError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
     const errs = validateInterview({ name, email, role, ageRange });
     setErrors(errs);
-    if (Object.keys(errs).length === 0) setDone(true);
+    setConsentError(consent ? "" : CONSENT_ERROR);
+    setFormError("");
+    if (Object.keys(errs).length > 0 || !consent) return;
+
+    setSubmitting(true);
+    try {
+      await postJson("/api/interview", {
+        name,
+        email,
+        role,
+        ageRange: ageRange.toLowerCase().replace(" ", "-"),
+        consentToContact: true,
+      });
+      setDone(true);
+    } catch (err) {
+      if (err instanceof PostJsonError) {
+        if (err.status === 400) {
+          const data = err.data as { fieldErrors?: Record<string, unknown> } | null;
+          const fe = data?.fieldErrors ?? {};
+          const next: InterviewErrors = {};
+          for (const k of FIELD_KEYS) {
+            const msg = fe[k];
+            if (typeof msg === "string") next[k] = msg;
+          }
+          setErrors(next);
+          const c = fe.consentToContact;
+          setConsentError(typeof c === "string" ? c : "");
+          if (Object.keys(next).length === 0 && typeof c !== "string") {
+            setFormError("Check your details and try again.");
+          }
+        } else if (err.status === 403) {
+          setFormError("We couldn't accept this request. Reload the page and try again.");
+        } else if (err.status === 429) {
+          setFormError("Too many tries. Please wait a minute and try again.");
+        } else {
+          setFormError("Something went wrong. Please try again.");
+        }
+      } else {
+        setFormError("Couldn't reach the server. Check your connection and try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (done) {
@@ -126,8 +176,38 @@ export default function InterviewForm() {
         ) : null}
       </div>
 
+      <div className="flex flex-col gap-2">
+        <div className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            id="interview-consent"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            aria-invalid={!!consentError}
+            aria-describedby={consentError ? "interview-consent-error" : undefined}
+            className="h-5 w-5 shrink-0 accent-brand"
+          />
+          <label htmlFor="interview-consent" className={LABEL}>
+            You can email me about an interview
+          </label>
+        </div>
+        {consentError ? (
+          <p id="interview-consent-error" role="alert" className="text-sm break-words text-ink">
+            {consentError}
+          </p>
+        ) : null}
+      </div>
+
+      {formError ? (
+        <p role="alert" className="text-sm break-words text-ink">
+          {formError}
+        </p>
+      ) : null}
+
       <div>
-        <Button type="submit">Book an interview</Button>
+        <Button type="submit" disabled={submitting}>
+          Book an interview
+        </Button>
       </div>
     </form>
   );
