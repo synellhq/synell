@@ -34,6 +34,7 @@ export type SampleReport = {
   doses: DoseSeries[];
   minChecks: number;
   thinDataNote: string;
+  baseline: { label: string; low: number; high: number };
   comparison: ComparisonRow[];
   sleep: SleepPair[];
   loggedEffects: LoggedEffects;
@@ -50,6 +51,7 @@ export const SAMPLE_REPORT: SampleReport = {
   },
   minChecks: 10,
   thinDataNote: "Not enough checks yet to compare",
+  baseline: { label: "Before dose (off)", low: 16, high: 28 },
   doses: [
     {
       name: "Dose A",
@@ -130,4 +132,17 @@ export function averageBand(
   const left = clampPct(w.low);
   const width = Math.max(0, clampPct(w.high) - left);
   return { thin: false, left, width, mean: clampPct(w.mean) };
+}
+
+type LeaningInput = { name: string; weekly: WeeklyAverage };
+
+export function leaningLabel(a: LeaningInput, b: LeaningInput, minChecks: number): string {
+  const enough = (w: WeeklyAverage) => Number.isFinite(w.checks) && w.checks >= minChecks;
+  if (!enough(a.weekly) || !enough(b.weekly)) return SAMPLE_REPORT.thinDataNote;
+  const overlap = a.weekly.low <= b.weekly.high && b.weekly.low <= a.weekly.high;
+  const lean =
+    a.weekly.mean === b.weekly.mean
+      ? "No clear lean."
+      : `Leans toward ${a.weekly.mean > b.weekly.mean ? a.name : b.name}.`;
+  return `${lean} ${overlap ? "Ranges overlap" : "Ranges don't overlap"} — talk it through with your prescriber.`;
 }

@@ -22,6 +22,10 @@ const FAQS = [
     a: "Not yet. It's built on reaction-time measures that research shows change with ADHD medication in longer tests. We're testing the short version now and will publish what we find. Your prescriber decides; Synell shows patterns.",
   },
   {
+    q: "Can Synell tell which dose is best?",
+    a: "Not on its own. The check shows clearly when medication is working and when it wears off. Small differences between two doses take more data than a few weeks give, so the report shows which way the data leans and how sure it is. Your prescriber decides, together with what you see at home.",
+  },
+  {
     q: "Do I need a watch?",
     a: "No. Apple Watch or WHOOP sleep and heart-rate data is optional.",
   },

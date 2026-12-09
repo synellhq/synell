@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: "Dose Report",
-    body: "After 2-3 weeks, one page brings your prescriber focus by hours since dose, dose vs dose, mood, appetite and sleep.",
+    body: "After 2-3 weeks, one page brings your prescriber focus by hours since dose, on vs off, sleep, mood and appetite.",
   },
 ];
 
