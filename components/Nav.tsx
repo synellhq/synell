@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
+import { Lockup } from "@/src/components/brand/Logo";
 
 const LINKS = [
   { label: "How it works", href: "#how-it-works" },
@@ -45,8 +46,9 @@ export default function Nav() {
   return (
     <header className="relative z-50 border-b border-border bg-surface">
       <div className="wrap relative z-50 flex items-center justify-between gap-4 bg-surface py-2">
-        <a href="#" className={linkClass}>
-          synell
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className={linkClass}>
+          <Lockup className="h-6 w-auto" title="synell" />
         </a>
         <ul className="hidden items-center gap-6 md:flex">
           {LINKS.map((l) => (
