@@ -154,6 +154,24 @@ test("every app/api route imports guardRequest and calls it before any body or s
   for (const f of routeFiles) {
     const rel = relative(root, f);
     const src = stripComments(readFileSync(f, "utf8"));
+    const relPosix = rel.split(/[\\/]/).join("/");
+    if (
+      relPosix.startsWith("app/api/admin/export/") &&
+      !/export\s+(?:async\s+)?(?:function|const|let|var)\s+(?:POST|PUT|PATCH|DELETE)\b|export\s*\{[^}]*\b(?:POST|PUT|PATCH|DELETE)\b/.test(src)
+    ) {
+      // GET-only admin download link: requireAdmin protects it instead of guardRequest.
+      const ra = src.search(/\brequireAdmin\s*\(/);
+      assert.ok(ra >= 0, `${rel} calls requireAdmin`);
+      const gs = src.search(/\bgetStore\s*\(/);
+      if (gs >= 0) assert.ok(ra < gs, `${rel}: requireAdmin runs before getStore`);
+      assert.doesNotMatch(src, /\.(?:json|text|formData|arrayBuffer|blob)\s*\(\s*\)/, `${rel} never reads the body itself`);
+      assert.doesNotMatch(
+        src,
+        /export\s+(?:async\s+)?function\s+OPTIONS\b|export\s+(?:const|let|var)\s+OPTIONS\b|export\s*\{[^}]*\bOPTIONS\b/,
+        `${rel} must not export OPTIONS`
+      );
+      continue;
+    }
     assert.match(
       src,
       /import\s*\{[^}]*\bguardRequest\b[^}]*\}\s*from\s*["'][^"']*request-guard(?:\.ts)?["']/,
