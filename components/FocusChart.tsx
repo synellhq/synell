@@ -1,4 +1,5 @@
 import { linearScale, seriesToPath, windowRect, SAMPLE_DAY } from "@/src/lib/chart";
+import ScrollDraw from "@/src/components/motion/ScrollDraw";
 
 const W = 560;
 const H = 320;
@@ -15,6 +16,7 @@ export default function FocusChart() {
   const doseX = x(SAMPLE_DAY.doseTime);
 
   return (
+    <>
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full max-w-full"
@@ -38,7 +40,8 @@ export default function FocusChart() {
       <path
         d={seriesToPath(SAMPLE_DAY.points, x, y)}
         fill="none"
-        className="stroke-ink"
+        pathLength={1}
+        className="stroke-ink draw-line"
         strokeWidth={2.5}
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -58,5 +61,7 @@ export default function FocusChart() {
         Sample data
       </text>
     </svg>
+    <ScrollDraw />
+    </>
   );
 }

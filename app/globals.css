@@ -45,12 +45,26 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .hero-enter > * {
     animation: hero-enter var(--dur-3) var(--ease-out) both;
     animation-delay: calc(var(--i, 0) * 60ms);
   }
+  @supports (animation-timeline: view()) {
+    .draw-line {
+      animation: draw-line linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+}
+
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -60,4 +74,5 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .draw-line { animation: none; stroke-dashoffset: 0 !important; }
 }
