@@ -3,7 +3,7 @@ import Section from "@/components/Section";
 const STEPS = [
   {
     title: "60-second check",
-    body: "A short brain check, morning and afternoon: reaction speed, working memory, impulse control.",
+    body: "A short brain check most days: reaction speed, working memory, impulse control.",
   },
   {
     title: "Watch + one-tap dose",
@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: "Dose Report",
-    body: "After 2-3 weeks, one page brings your prescriber focus by hours since dose, on vs off, sleep, mood and appetite.",
+    body: "After 4 weeks, your first Dose Report brings your prescriber focus by hours since dose, on vs off, sleep, mood and appetite.",
   },
 ];
 

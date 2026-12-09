@@ -12,6 +12,9 @@ export default function Hero() {
           <p className="mt-4 text-lg text-muted">
             ADHD treatment is guesswork. Synell gives it data.
           </p>
+          <p className="mt-3 text-base text-ink">
+            About a minute a day, most days, for 4 weeks. Your first Dose Report after 4 weeks.
+          </p>
           <div className="mt-8">
             <WaitlistForm source="hero" />
           </div>
