@@ -1,0 +1,28 @@
+import FocusChart from "@/components/FocusChart";
+import WaitlistForm from "@/components/WaitlistForm";
+
+export default function Hero() {
+  return (
+    <section className="wrap flex min-h-[calc(100svh-4rem)] items-center py-12">
+      <div className="hero-enter grid w-full items-center gap-10 lg:grid-cols-2">
+        <div className="min-w-0">
+          <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+            ADHD medication, measured
+          </h1>
+          <p className="mt-4 text-lg text-muted">
+            ADHD treatment is guesswork. Synell gives it data.
+          </p>
+          <div className="mt-8">
+            <WaitlistForm />
+          </div>
+          <p className="mt-4 text-sm text-muted">
+            Synell reports data; the prescriber decides. Not clinically validated yet.
+          </p>
+        </div>
+        <div className="min-w-0 rounded-lg border border-border bg-card p-4">
+          <FocusChart />
+        </div>
+      </div>
+    </section>
+  );
+}

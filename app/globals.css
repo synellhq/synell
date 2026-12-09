@@ -21,3 +21,12 @@
   margin-inline: auto;
   padding-inline: 1.5rem;
 }
+
+@keyframes hero-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-enter { animation: hero-enter 600ms ease-out both; }
+}
