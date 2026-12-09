@@ -1,0 +1,46 @@
+import Section from "@/components/Section";
+
+const FAQS = [
+  {
+    q: "Is a diagnosis or a dose part of what Synell does?",
+    a: "No. Synell gives no diagnosis and no dosing advice. Synell reports data, the prescriber decides.",
+  },
+  {
+    q: "Who sees my data?",
+    a: "Your family decides. You choose whether to share the Dose Report with your prescriber. Your data is private.",
+  },
+  {
+    q: "Can teens use Synell?",
+    a: "If you're under 18, a parent or guardian must consent before you use Synell.",
+  },
+  {
+    q: "Is Synell clinically validated?",
+    a: "No. Synell is not clinically validated yet. It shows your own data and does not replace your prescriber.",
+  },
+  {
+    q: "Do I need a watch?",
+    a: "No. Apple Watch or WHOOP sleep and heart-rate data is optional.",
+  },
+  {
+    q: "When does Synell launch and what does it cost?",
+    a: "The launch date and price are not set yet. Join the waitlist to hear first.",
+  },
+];
+
+export default function FAQ() {
+  return (
+    <Section id="faq">
+      <h2 className="text-3xl font-semibold text-ink">Frequently asked questions</h2>
+      <div className="mt-8 max-w-2xl divide-y divide-border border-y border-border">
+        {FAQS.map(({ q, a }) => (
+          <details key={q} className="py-1">
+            <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand">
+              {q}
+            </summary>
+            <p className="pb-3 text-base text-muted">{a}</p>
+          </details>
+        ))}
+      </div>
+    </Section>
+  );
+}
