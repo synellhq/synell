@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "start": "next start",
+    "check:links": "lychee --config lychee.toml http://localhost:3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && node --test 'tests/acceptance/*.test.mjs'",
