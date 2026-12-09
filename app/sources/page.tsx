@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
 import Section from "@/components/Section";
 import { FACTS } from "@/src/lib/facts";
+import { SITE_ROUTES } from "@/src/lib/site";
+
+const route = SITE_ROUTES.find((r) => r.path === "/sources")!;
+const { description } = route;
+const fullTitle = `${route.title} · Synell`;
 
 export const metadata: Metadata = {
-  title: "Sources",
+  title: route.title,
+  description,
+  alternates: { canonical: "/sources" },
+  openGraph: { title: fullTitle, description, url: "/sources", siteName: "Synell", type: "website" },
+  twitter: { card: "summary_large_image", title: fullTitle, description },
 };
 
 export default function SourcesPage() {

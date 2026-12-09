@@ -29,22 +29,29 @@ const BANNED = /validated|proven|clinically|\bFDA\b|guarantee|accurate|testimoni
 
 function metadataBlock() {
   const src = stripComments(read("app/layout.tsx"));
-  const i = src.search(/export\s+const\s+metadata\b/);
-  assert.ok(i >= 0, "layout exports metadata");
+  const i = src.search(/export\s+async\s+function\s+generateMetadata\b/);
+  assert.ok(i >= 0, "layout exports generateMetadata");
   return src;
 }
 
 test("layout metadata has title 'Synell' and the BRAND.md description", () => {
   const src = metadataBlock();
-  assert.match(src, /title\s*:\s*["'`]Synell["'`]/, "title is 'Synell'");
-  assert.ok(src.includes("ADHD treatment is guesswork. Synell gives it data."), "description uses the BRAND.md one-liner");
+  assert.ok(src.includes('default: "Synell — ADHD medication, measured"'), "default title");
+  assert.ok(src.includes('template: "%s · Synell"'), "title template");
+  assert.ok(
+    /from\s+["']@\/src\/lib\/site["']/.test(src) || src.includes("ADHD treatment is guesswork. Synell gives it data."),
+    "description comes from SITE_ROUTES or the BRAND.md one-liner",
+  );
   assert.doesNotMatch(src, /Synell is in development/, "placeholder description removed");
   assert.doesNotMatch(src, BANNED, "no validation claims in metadata");
 });
 
 test("layout metadata sets metadataBase, openGraph and twitter", () => {
   const src = metadataBlock();
-  assert.match(src, /metadataBase\s*:\s*new\s+URL\(\s*["'`]https?:\/\/[^"'`]+["'`]\s*\)/, "metadataBase is a URL");
+  assert.match(src, /metadataBase\s*:\s*new\s+URL\(\s*env\.SITE_URL/, "metadataBase from env.SITE_URL");
+  assert.match(src, /await\s+import\(\s*["']@\/src\/lib\/env["']\s*\)/, "env imported lazily");
+  assert.doesNotMatch(src, /^\s*import\s[^;]*from\s*["']@\/src\/lib\/env["']/m, "no top-level env import");
+  assert.match(src, /export\s+const\s+viewport\b[\s\S]*#F7F7F5/i, "viewport themeColor");
   assert.match(src, /openGraph\s*:\s*\{/, "openGraph set");
   assert.match(src, /twitter\s*:\s*\{/, "twitter set");
   assert.match(src, /card\s*:\s*["'`]summary_large_image["'`]/, "twitter card is summary_large_image");
