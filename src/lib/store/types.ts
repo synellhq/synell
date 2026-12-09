@@ -18,10 +18,20 @@ export interface InterviewRequest {
   createdAt: string;
 }
 
+export type EventName =
+  | "pageview"
+  | "cta_click"
+  | "waitlist_submitted"
+  | "interview_submitted"
+  | "interactive_completed"
+  | "sources_opened";
+
 export interface AnalyticsEvent {
   id: string;
-  name: string;
+  type: EventName;
   path: string;
+  label?: string;
+  visitorHash: string | null;
   createdAt: string;
 }
 
@@ -37,8 +47,10 @@ export interface NewInterview {
 }
 
 export interface NewEvent {
-  name: string;
+  type: EventName;
   path: string;
+  label?: string;
+  visitorHash: string;
 }
 
 export interface ListOptions {
@@ -56,6 +68,10 @@ export interface EventSummary {
   total: number;
   byDay: { day: string; count: number }[];
   byPath: { path: string; count: number }[];
+  ctaClicks: { label: string; count: number }[];
+  uniqueVisitors: number;
+  waitlistSubmitted: number;
+  interactiveCompleted: number;
 }
 
 export interface Store {

@@ -70,7 +70,7 @@ test("file store persists across instances, including status updates", async () 
   const s = await a.addSignup({ email: "Persist@Example.com" });
   assert.equal(s.created, true);
   const iv = await a.addInterview({ name: "Pat", email: "pat@example.com", role: "parent", ageRange: "6-9" });
-  await a.addEvent({ name: "pageview", path: "/" });
+  await a.addEvent({ type: "pageview", path: "/", visitorHash: "a".repeat(64) });
   const upd = await a.updateInterviewStatus(iv.id, "contacted");
   assert.equal(upd?.status, "contacted");
 
@@ -98,7 +98,7 @@ test("file store writes newline-terminated JSON lines and is lazy about the dire
   assert.equal(existsSync(dir), false, "reads must not create the directory");
 
   await store.addSignup({ email: "lines@example.com" });
-  await store.addEvent({ name: "pageview", path: "/faq" });
+  await store.addEvent({ type: "pageview", path: "/faq", visitorHash: "a".repeat(64) });
   const files = readAllLines(dir);
   assert.ok(files.length >= 1, "at least one data file written");
   let sawEmail = false;
@@ -117,7 +117,7 @@ test("concurrent writes are serialized: no lost events, one signup per email", a
   const { createFileStore } = await loadFileStore();
   const dir = join(freshDir(), "data");
   const store = createFileStore({ dir });
-  await Promise.all(Array.from({ length: 40 }, (_, i) => store.addEvent({ name: "pageview", path: `/p${i % 4}` })));
+  await Promise.all(Array.from({ length: 40 }, (_, i) => store.addEvent({ type: "pageview", path: `/p${i % 4}`, visitorHash: "a".repeat(64) })));
   const results = await Promise.all(Array.from({ length: 6 }, () => store.addSignup({ email: "race@example.com" })));
   assert.equal(results.filter((r) => r.created).length, 1, "exactly one signup created");
   assert.equal(new Set(results.map((r) => r.signup.id)).size, 1);
@@ -137,7 +137,7 @@ test("a torn trailing line is skipped on read", async () => {
   const dir = join(freshDir(), "data");
   const a = createFileStore({ dir });
   await a.addSignup({ email: "one@example.com" });
-  await a.addEvent({ name: "pageview", path: "/" });
+  await a.addEvent({ type: "pageview", path: "/", visitorHash: "a".repeat(64) });
   for (const { name } of readAllLines(dir)) appendFileSync(join(dir, name), '{"broken');
   const b = createFileStore({ dir });
   assert.equal(await b.countSignups(), 1);
