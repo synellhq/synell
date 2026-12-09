@@ -44,7 +44,7 @@ export default function Nav() {
   const onWaitlistClick = () => track("cta_click", { label: "nav" });
 
   const linkClass =
-    "inline-flex min-h-11 min-w-11 items-center text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-brand";
+    "inline-flex min-h-11 min-w-11 items-center text-ink hover:text-brand-hover active:text-brand-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out)";
 
   return (
     <header className="relative z-50 border-b border-border bg-surface">
@@ -69,7 +69,7 @@ export default function Nav() {
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink focus-visible:outline-2 focus-visible:outline-brand md:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink hover:text-brand-hover active:text-brand-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out) md:hidden"
             aria-label="Menu"
             aria-expanded={open}
             aria-controls="mobile-menu"
@@ -100,7 +100,7 @@ export default function Nav() {
             </ul>
             <button
               type="button"
-              className="inline-flex min-h-11 min-w-11 items-center text-muted focus-visible:outline-2 focus-visible:outline-brand"
+              className="inline-flex min-h-11 min-w-11 items-center text-muted hover:text-brand-hover active:text-brand-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out)"
               onClick={() => {
                 setOpen(false);
                 toggleRef.current?.focus();
