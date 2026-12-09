@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Placeholder colour tokens: neutral greys until BRAND.md exists. */
+@theme {
+  --color-bg: #fafafa;
+  --color-fg: #171717;
+  --color-muted: #525252;
+  --color-accent: #262626;
+}
