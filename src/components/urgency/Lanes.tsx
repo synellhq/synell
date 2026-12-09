@@ -1,8 +1,7 @@
 import type { CSSProperties } from "react";
-import { HORIZON_WEEKS, type UrgencyResult } from "@/src/lib/urgency";
+import { CHECKINS_PER_WEEK, HORIZON_WEEKS, type UrgencyResult } from "@/src/lib/urgency";
 
 const MONTHS = [1, 2, 3, 4, 5, 6];
-const WEEKDAYS_PER_WEEK = 5;
 const TRANSITION = "top 200ms ease, left 200ms ease, height 200ms ease, width 200ms ease";
 const MEMORY_CARD = "'How has it been?' — answered from memory";
 const BRINGS_CARD = "Brings: focus by hours since dose, dose vs dose, sleep";
@@ -27,7 +26,7 @@ const SPAN =
 export default function Lanes({ result }: { result: UrgencyResult }) {
   const { guesswork, daily } = result;
   const reportVisits = daily.visits.filter((v) => v.bringsReport);
-  const ticks = Array.from({ length: HORIZON_WEEKS * WEEKDAYS_PER_WEEK }, (_, i) => i);
+  const ticks = Array.from({ length: HORIZON_WEEKS * CHECKINS_PER_WEEK }, (_, i) => i);
   const bars = Array.from(
     { length: Math.max(0, HORIZON_WEEKS - daily.weeklySummaryFromWeek) },
     (_, i) => daily.weeklySummaryFromWeek + i,
@@ -106,7 +105,7 @@ export default function Lanes({ result }: { result: UrgencyResult }) {
               <span
                 key={`t-${i}`}
                 aria-hidden="true"
-                style={{ "--p": `${(i / (HORIZON_WEEKS * WEEKDAYS_PER_WEEK)) * 100}%`, transition: TRANSITION } as CSSProperties}
+                style={{ "--p": `${(i / (HORIZON_WEEKS * CHECKINS_PER_WEEK)) * 100}%`, transition: TRANSITION } as CSSProperties}
                 className={`${POINT} block h-px w-2 bg-brand sm:h-2 sm:w-px`}
               />
             ))}

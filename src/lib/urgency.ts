@@ -53,6 +53,8 @@ export const DEFAULT_INPUT: UrgencyInput = {
 export const HORIZON_WEEKS = 26;
 export const HORIZON_DAYS = 182;
 export const HORIZON_WEEKDAYS = 130;
+export const CHECKINS_PER_WEEK = 5;
+export const FIRST_REPORT_WEEK = 4;
 
 export const DISCLAIMER =
   "Illustration built from published averages. Not a prediction for your family, not medical advice. Nothing you choose here is stored or sent.";
@@ -66,7 +68,7 @@ export interface UrgencyResult {
     gaps: { fromWeek: number; toWeek: number; label: "decided from memory" }[];
   };
   daily: {
-    checksPerDay: number;
+    checksPerWeek: number;
     checkins: number;
     checkinsLabel: string;
     weeklySummaryFromWeek: number;
@@ -126,12 +128,12 @@ export function buildUrgency(input: UrgencyInput): UrgencyResult {
       })),
     },
     daily: {
-      checksPerDay: 2,
-      checkins: 2 * HORIZON_DAYS,
-      checkinsLabel: "if both daily checks are done",
+      checksPerWeek: CHECKINS_PER_WEEK,
+      checkins: CHECKINS_PER_WEEK * HORIZON_WEEKS,
+      checkinsLabel: "check-ins your prescriber can see (about 5 a week)",
       weeklySummaryFromWeek: 2,
-      firstReportWeek: 3,
-      visits: weeks.map((week) => ({ week, bringsReport: week >= 3 })),
+      firstReportWeek: FIRST_REPORT_WEEK,
+      visits: weeks.map((week) => ({ week, bringsReport: week >= FIRST_REPORT_WEEK })),
     },
     contextFactIds: contextFacts(input),
     disclaimer: DISCLAIMER,
