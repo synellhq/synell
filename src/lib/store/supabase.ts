@@ -1,0 +1,245 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { env } from "../env";
+import type {
+  AnalyticsEvent,
+  EventSummary,
+  InterviewRequest,
+  InterviewStatus,
+  ListOptions,
+  NewEvent,
+  NewInterview,
+  NewSignup,
+  Page,
+  Store,
+  WaitlistSignup,
+} from "./types";
+
+export type SupabaseQueryResult = {
+  data: unknown;
+  error: { code?: string; message?: string } | null;
+  count?: number | null;
+};
+
+export type SupabaseQueryBuilder = PromiseLike<SupabaseQueryResult> & {
+  select(columns?: string, opts?: { count?: "exact"; head?: boolean }): SupabaseQueryBuilder;
+  insert(values: Record<string, unknown>): SupabaseQueryBuilder;
+  update(values: Record<string, unknown>): SupabaseQueryBuilder;
+  eq(column: string, value: unknown): SupabaseQueryBuilder;
+  gte(column: string, value: unknown): SupabaseQueryBuilder;
+  order(column: string, opts?: { ascending?: boolean }): SupabaseQueryBuilder;
+  range(from: number, to: number): SupabaseQueryBuilder;
+  limit(n: number): SupabaseQueryBuilder;
+  single(): SupabaseQueryBuilder;
+  maybeSingle(): SupabaseQueryBuilder;
+};
+
+export type SupabaseQueryClient = {
+  from(table: string): SupabaseQueryBuilder;
+};
+
+type Row = Record<string, unknown>;
+
+const SIGNUPS = "waitlist_signups";
+const INTERVIEWS = "interview_requests";
+const EVENTS = "analytics_events";
+
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 200;
+const DAY_MS = 86_400_000;
+
+function check(op: string, res: SupabaseQueryResult): SupabaseQueryResult {
+  if (res.error) {
+    throw new Error(`supabase ${op} failed: ${res.error.code ?? ""} ${res.error.message ?? ""}`);
+  }
+  return res;
+}
+
+function rows(data: unknown): Row[] {
+  return Array.isArray(data) ? (data as Row[]) : [];
+}
+
+function toSignup(r: Row): WaitlistSignup {
+  return { id: String(r.id), email: String(r.email), createdAt: String(r.created_at) };
+}
+
+function toInterview(r: Row): InterviewRequest {
+  return {
+    id: String(r.id),
+    name: String(r.name),
+    email: String(r.email),
+    role: r.role as InterviewRequest["role"],
+    ageRange: r.age_range as InterviewRequest["ageRange"],
+    status: r.status as InterviewStatus,
+    createdAt: String(r.created_at),
+  };
+}
+
+function toEvent(r: Row): AnalyticsEvent {
+  return { id: String(r.id), name: String(r.name), path: String(r.path), createdAt: String(r.created_at) };
+}
+
+async function loadDefaultClient(): Promise<SupabaseQueryClient> {
+  const url = env.SUPABASE_URL;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url) throw new Error("Supabase storage needs SUPABASE_URL, which is not set");
+  if (!key) throw new Error("Supabase storage needs SUPABASE_SERVICE_ROLE_KEY, which is not set");
+  const SDK: string = "@supabase/supabase-js";
+  let mod: {
+    createClient?: (...args: unknown[]) => SupabaseQueryClient;
+    default?: { createClient?: (...args: unknown[]) => SupabaseQueryClient };
+  };
+  try {
+    mod = await import(/* webpackIgnore: true */ SDK);
+  } catch {
+    throw new Error("Supabase storage needs the @supabase/supabase-js package, which is not installed");
+  }
+  const createClient = mod.createClient ?? mod.default?.createClient;
+  if (typeof createClient !== "function") {
+    throw new Error("Supabase storage needs the @supabase/supabase-js package, which is not installed");
+  }
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?: () => Date }): Store {
+  const now = opts?.now ?? (() => new Date());
+  let clientPromise: Promise<SupabaseQueryClient> | null = opts?.client ? Promise.resolve(opts.client) : null;
+
+  function db(): Promise<SupabaseQueryClient> {
+    if (!clientPromise) {
+      clientPromise = loadDefaultClient().catch((err) => {
+        clientPromise = null;
+        throw err;
+      });
+    }
+    return clientPromise;
+  }
+
+  async function list<T>(table: string, op: string, map: (r: Row) => T, o?: ListOptions): Promise<Page<T>> {
+    const raw = o?.limit;
+    const limit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(Number.isFinite(raw) ? (raw as number) : DEFAULT_LIMIT)));
+    const parsed = o?.cursor ? Number.parseInt(o.cursor, 10) : 0;
+    const start = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    const client = await db();
+    const res = check(
+      op,
+      await client
+        .from(table)
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(start, start + limit)
+    );
+    const got = rows(res.data);
+    const items = got.slice(0, limit).map(map);
+    return { items, nextCursor: got.length > limit ? String(start + limit) : null };
+  }
+
+  async function count(table: string, op: string): Promise<number> {
+    const client = await db();
+    const res = check(op, await client.from(table).select("id", { count: "exact", head: true }));
+    return res.count ?? 0;
+  }
+
+  async function signupByEmail(email: string): Promise<Row | null> {
+    const client = await db();
+    const res = check("select signup", await client.from(SIGNUPS).select("*").eq("email", email).maybeSingle());
+    return (res.data as Row | null) ?? null;
+  }
+
+  return {
+    async addSignup(input: NewSignup) {
+      const email = String(input.email).trim().toLowerCase();
+      const existing = await signupByEmail(email);
+      if (existing) return { created: false, signup: toSignup(existing) };
+      const client = await db();
+      const row = { id: randomUUID(), email, created_at: now().toISOString() };
+      const res = await client.from(SIGNUPS).insert(row).select().single();
+      if (res.error?.code === "23505") {
+        const again = await signupByEmail(email);
+        if (again) return { created: false, signup: toSignup(again) };
+      }
+      check("insert signup", res);
+      return { created: true, signup: toSignup((res.data as Row | null) ?? row) };
+    },
+    async addInterview(input: NewInterview) {
+      const client = await db();
+      const row = {
+        id: randomUUID(),
+        name: input.name,
+        email: input.email,
+        role: input.role,
+        age_range: input.ageRange,
+        status: "new",
+        created_at: now().toISOString(),
+      };
+      const res = check("insert interview", await client.from(INTERVIEWS).insert(row).select().single());
+      return toInterview((res.data as Row | null) ?? row);
+    },
+    async addEvent(input: NewEvent) {
+      const client = await db();
+      const row = { id: randomUUID(), name: input.name, path: input.path, created_at: now().toISOString() };
+      const res = check("insert event", await client.from(EVENTS).insert(row).select().single());
+      return toEvent((res.data as Row | null) ?? row);
+    },
+    listSignups(o?: ListOptions) {
+      return list(SIGNUPS, "list signups", toSignup, o);
+    },
+    listInterviews(o?: ListOptions) {
+      return list(INTERVIEWS, "list interviews", toInterview, o);
+    },
+    listEvents(o?: ListOptions) {
+      return list(EVENTS, "list events", toEvent, o);
+    },
+    countSignups() {
+      return count(SIGNUPS, "count signups");
+    },
+    countInterviews() {
+      return count(INTERVIEWS, "count interviews");
+    },
+    countEvents() {
+      return count(EVENTS, "count events");
+    },
+    async eventSummary({ days }: { days: number }): Promise<EventSummary> {
+      const n = Math.max(0, Math.floor(days));
+      const today = now().toISOString().slice(0, 10);
+      const todayMs = Date.parse(today + "T00:00:00Z");
+      const byDay: { day: string; count: number }[] = [];
+      const index = new Map<string, number>();
+      for (let i = n - 1; i >= 0; i--) {
+        const day = new Date(todayMs - i * DAY_MS).toISOString().slice(0, 10);
+        index.set(day, byDay.length);
+        byDay.push({ day, count: 0 });
+      }
+      const windowStart = new Date(todayMs - Math.max(0, n - 1) * DAY_MS).toISOString();
+      const client = await db();
+      const res = check(
+        "event summary",
+        await client.from(EVENTS).select("created_at, path").gte("created_at", windowStart)
+      );
+      const paths = new Map<string, number>();
+      let total = 0;
+      for (const e of rows(res.data)) {
+        const at = index.get(String(e.created_at).slice(0, 10));
+        if (at === undefined) continue;
+        byDay[at].count++;
+        total++;
+        const path = String(e.path);
+        paths.set(path, (paths.get(path) ?? 0) + 1);
+      }
+      const byPath = [...paths.entries()]
+        .map(([path, count]) => ({ path, count }))
+        .sort((a, b) => b.count - a.count || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      return { days: n, total, byDay, byPath };
+    },
+    async updateInterviewStatus(id: string, status: InterviewStatus) {
+      const client = await db();
+      const res = check(
+        "update interview",
+        await client.from(INTERVIEWS).update({ status }).eq("id", id).select()
+      );
+      const first = rows(res.data)[0];
+      return first ? toInterview(first) : null;
+    },
+  };
+}
