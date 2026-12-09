@@ -14,6 +14,10 @@ npm test           # node --test tests/acceptance/*.test.mjs
 
 `npm run build` produces a server build in `.next`; run it with `next start`.
 
+## Environment
+
+Environment variables, the `.env.example` template and how to generate the admin password hash are documented in [docs/ENV.md](docs/ENV.md).
+
 ## Design placeholders
 
 DESIGN.md and BRAND.md do not exist yet, so the copy and the colour tokens (in `app/globals.css` `@theme`) are neutral placeholders.
