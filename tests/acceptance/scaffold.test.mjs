@@ -43,9 +43,15 @@ test("no component libraries or vitest/testing-library", () => {
   assert.deepEqual(hits, []);
 });
 
-test("next.config.ts uses static export", () => {
-  const src = read("next.config.ts");
-  assert.match(src, /output\s*:\s*["']export["']/);
+test("next.config.ts is a server build with hardened options", () => {
+  const src = read("next.config.ts")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  assert.doesNotMatch(src, /output\s*:\s*["']export["']/);
+  assert.doesNotMatch(src, /unoptimized/);
+  assert.match(src, /poweredByHeader\s*:\s*false/);
+  assert.match(src, /reactStrictMode\s*:\s*true/);
+  assert.match(src, /productionBrowserSourceMaps\s*:\s*false/);
 });
 
 test("tsconfig.json is strict", () => {

@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
+import { Inter_Tight } from "next/font/google";
 import "./globals.css";
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-inter-tight",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Synell",
@@ -12,8 +19,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="bg-bg text-fg antialiased">{children}</body>
+    <html lang="en" data-kind="software" className={interTight.variable}>
+      <body className="bg-surface text-ink font-sans antialiased">{children}</body>
     </html>
   );
 }
