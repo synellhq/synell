@@ -78,7 +78,7 @@ export default function HowItWorks() {
     <Section id="how-it-works">
       <h2 className="text-3xl font-semibold text-ink">How Synell works</h2>
       <p className="mt-4 max-w-2xl text-base text-muted">
-        Three steps from a daily check to a report for your prescriber.
+        Synell tracks a daily check and shows patterns in one report for your prescriber.
       </p>
       <ol className="mt-8 grid gap-6 md:grid-cols-3">
         {STEPS.map((s, i) => {

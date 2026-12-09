@@ -16,7 +16,7 @@ export default function Hero() {
             <WaitlistForm />
           </div>
           <p className="mt-4 text-sm text-muted">
-            Synell reports data; the prescriber decides. Not clinically validated yet.
+            Synell tracks focus and shows patterns; the prescriber decides.
           </p>
         </div>
         <div className="min-w-0 rounded-lg border border-border bg-card p-4">
