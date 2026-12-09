@@ -36,7 +36,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
   },
   {
     path: "/terms",
-    title: "Terms of Service",
+    title: "Terms of Use",
     description:
       "The terms for using Synell. Synell tracks and shows patterns; your prescriber makes the treatment decisions.",
     live: false,

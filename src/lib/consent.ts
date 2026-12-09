@@ -1,7 +1,41 @@
 export const CONSENT_COOKIE = "synell_consent";
 export const CONSENT_MAX_AGE = 15552000;
 
-export type ConsentValue = "granted" | "denied";
+export type CookieInfo = {
+  readonly name: string;
+  readonly purpose: string;
+  readonly durationSeconds: number;
+  readonly category: string;
+};
+
+// Every cookie the site sets. The /cookies table is generated from this list.
+export const COOKIE_INVENTORY: readonly CookieInfo[] = [
+  {
+    name: CONSENT_COOKIE,
+    purpose: "Stores your cookie choice",
+    durationSeconds: CONSENT_MAX_AGE,
+    category: "Strictly necessary",
+  },
+  {
+    name: "__Host-synell_admin",
+    purpose: "Keeps the site owner signed in to the admin area (admin only)",
+    // Must equal SESSION_TTL_SECONDS in src/lib/auth.ts (pinned by a unit test).
+    durationSeconds: 28800,
+    category: "Strictly necessary",
+  },
+];
+
+function plural(n: number, unit: string): string {
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
+export function formatDuration(seconds: number): string {
+  if (seconds % 86400 === 0) return plural(seconds / 86400, "day");
+  if (seconds % 3600 === 0) return plural(seconds / 3600, "hour");
+  return plural(Math.round(seconds / 60), "minute");
+}
+
+export type ConsentValue ="granted" | "denied";
 export type ConsentState = ConsentValue | "unset";
 
 export function parseConsentCookie(cookieHeader: string | null | undefined): ConsentValue | null {

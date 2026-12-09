@@ -49,3 +49,27 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = toSections([
   "Changes",
   "Last updated",
 ]);
+
+export const TERMS_SECTIONS: readonly LegalSection[] = toSections([
+  "About these terms",
+  "The service today",
+  "Not medical advice",
+  "Who can use it",
+  "Acceptable use",
+  "Our content and sample data",
+  "Third-party links",
+  "Disclaimers and limitation of liability",
+  "Changes",
+  "Governing law",
+  "Contact",
+  "Last updated",
+]);
+
+export const COOKIE_SECTIONS: readonly LegalSection[] = toSections([
+  "Cookies we set",
+  "Analytics without cookies",
+  "How to change your choice",
+  "Changes",
+  "Contact",
+  "Last updated",
+]);

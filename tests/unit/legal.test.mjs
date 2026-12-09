@@ -46,3 +46,16 @@ test('PRIVACY_SECTIONS has 13 unique slug ids', () => {
   assert.equal(ids[0], 'who-we-are');
   assert.equal(ids[2], 'what-we-dont-do');
 });
+
+test('TERMS_SECTIONS has 12 and COOKIE_SECTIONS has 6 unique slug ids', async () => {
+  const { TERMS_SECTIONS, COOKIE_SECTIONS } = await import('../../src/lib/legal.ts');
+  for (const [list, n] of [
+    [TERMS_SECTIONS, 12],
+    [COOKIE_SECTIONS, 6],
+  ]) {
+    assert.equal(list.length, n);
+    const ids = list.map((s) => s.id);
+    for (const id of ids) assert.match(id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.equal(new Set(ids).size, ids.length);
+  }
+});

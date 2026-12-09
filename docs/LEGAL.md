@@ -11,3 +11,10 @@ The Privacy Policy at `/privacy` (copy in `src/content/privacy.tsx`, constants i
 - California / EEA / UK rights: confirm the CCPA/CPRA summary, the GDPR/UK GDPR rights list, the legal bases (consent, legitimate interest for security logs), the 30-day reply window and whether an EU/UK representative is needed.
 - International transfers: confirm the transfer mechanism for EEA/UK visitors whose data goes to the US.
 - Cookies: the page links `/cookies`; that page must exist before `/privacy` goes live in `SITE_ROUTES`.
+
+## Terms and Cookies
+
+Confirm before launch:
+
+- `/terms`: governing law (State of Hawaii), the age rule (18+, or under 18 with a parent's permission), the disclaimer and limitation of liability wording, and the legal entity name.
+- `/cookies`: the table is generated from `COOKIE_INVENTORY` in `src/lib/consent.ts`; update it whenever a cookie is added or changed.
