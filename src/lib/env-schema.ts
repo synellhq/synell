@@ -20,6 +20,7 @@ export type Env = {
   EMAIL_FROM: string | undefined;
   TRUST_PROXY: boolean;
   ANALYTICS_SALT: string | undefined;
+  CONTACT_EMAIL: string | undefined;
 };
 
 export type Features = { supabase: boolean; email: boolean; admin: boolean };
@@ -41,6 +42,7 @@ const KEYS = [
   "EMAIL_FROM",
   "TRUST_PROXY",
   "ANALYTICS_SALT",
+  "CONTACT_EMAIL",
 ] as const;
 
 type Key = (typeof KEYS)[number];
@@ -51,6 +53,7 @@ const ADMIN_HASH_RE = /^scrypt\$[A-Za-z0-9+/=_-]+\$[A-Za-z0-9+/=_-]+$/;
 const CAP_RE = /^\d+$/;
 const MIN_SESSION_SECRET = 32;
 const DEFAULT_SITE_URL = "http://localhost:3000";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -238,6 +241,13 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
     }
   }
 
+  // contact email: optional, never fatal
+  let contactEmail = raw.CONTACT_EMAIL;
+  if (contactEmail !== undefined && !EMAIL_RE.test(contactEmail)) {
+    contactEmail = undefined;
+    warnings.push("CONTACT_EMAIL is not a valid email address: falling back to the default contact address.");
+  }
+
   if (problems.length > 0) {
     throw new Error(["Invalid environment configuration:", ...problems].join("\n"));
   }
@@ -258,6 +268,7 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
       EMAIL_FROM: emailFrom,
       TRUST_PROXY: trustProxy,
       ANALYTICS_SALT: raw.ANALYTICS_SALT,
+      CONTACT_EMAIL: contactEmail,
     },
     features: { supabase: supabaseOn, email: emailOn, admin: adminOn },
     warnings,
