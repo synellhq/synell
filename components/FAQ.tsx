@@ -37,9 +37,9 @@ const FAQS = [
 
 export default function FAQ() {
   return (
-    <Section id="faq">
-      <h2 className="text-3xl font-semibold text-ink">Frequently asked questions</h2>
-      <div className="mt-8 max-w-2xl divide-y divide-border border-y border-border">
+    <Section id="faq" tone="surface" split="8-4">
+      <h2 className="min-w-0 text-3xl font-semibold text-ink md:col-span-4">Frequently asked questions</h2>
+      <div className="min-w-0 divide-y divide-border border-y border-border md:col-span-8">
         {FAQS.map(({ q, a }) => (
           <details key={q} className="py-1">
             <summary className="flex min-h-11 cursor-pointer break-words items-center text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand">

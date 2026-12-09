@@ -1,7 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter_Tight } from "next/font/google";
+import { headers } from "next/headers";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import ConsentBanner from "@/src/components/ConsentBanner";
+import PageviewTracker from "@/src/components/PageviewTracker";
+import { resolveConsent } from "@/src/lib/consent";
+import { SITE_ROUTES } from "@/src/lib/site";
 import "./globals.css";
 
 const interTight = Inter_Tight({
@@ -10,33 +15,44 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
-const description =
-  "ADHD treatment is guesswork. Synell gives it data. A 60-second daily brain check becomes a one-page Dose Report for your prescriber.";
+const HOME_TITLE = "Synell — ADHD medication, measured";
+const homeDescription = SITE_ROUTES.find((r) => r.path === "/")!.description;
 
-export const metadata: Metadata = {
-  // placeholder: replace with the real production domain
-  metadataBase: new URL("https://synell.com"),
-  title: "Synell",
-  description,
-  openGraph: {
-    title: "Synell",
-    description,
-    siteName: "Synell",
-    type: "website",
-    url: "/",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Synell",
-    description,
-  },
-};
+// Rendered per request: env is loaded lazily so `next build` never needs SITE_URL.
+export const dynamic = "force-dynamic";
 
-export default function RootLayout({
+export const viewport: Viewport = { themeColor: "#F7F7F5" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  await headers();
+  const { env } = await import("@/src/lib/env");
+  return {
+    metadataBase: new URL(env.SITE_URL),
+    icons: { apple: "/apple-icon.png" },
+    title: { default: "Synell — ADHD medication, measured", template: "%s · Synell" },
+    description: homeDescription,
+    openGraph: {
+      siteName: "Synell",
+      type: "website",
+      title: HOME_TITLE,
+      description: homeDescription,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: HOME_TITLE,
+      description: homeDescription,
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Reading headers makes pages render dynamically so Next stamps the CSP nonce.
+  const h = await headers();
+  const consent = resolveConsent(h);
   return (
     <html lang="en" data-kind="software" className={interTight.variable}>
       <body className="bg-surface text-ink font-sans antialiased">
@@ -51,6 +67,8 @@ export default function RootLayout({
           {children}
         </div>
         <Footer />
+        <PageviewTracker consent={consent} />
+        <ConsentBanner consent={consent} />
       </body>
     </html>
   );

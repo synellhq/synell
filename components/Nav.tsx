@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
+import { track } from "@/src/lib/client/track";
+import { Lockup } from "@/src/components/brand/Logo";
 
 const LINKS = [
   { label: "How it works", href: "#how-it-works" },
@@ -39,14 +41,17 @@ export default function Nav() {
     };
   }, [open]);
 
+  const onWaitlistClick = () => track("cta_click", { label: "nav" });
+
   const linkClass =
-    "inline-flex min-h-11 min-w-11 items-center text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-brand";
+    "inline-flex min-h-11 min-w-11 items-center text-ink hover:text-brand-hover active:text-brand-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out)";
 
   return (
     <header className="relative z-50 border-b border-border bg-surface">
       <div className="wrap relative z-50 flex items-center justify-between gap-4 bg-surface py-2">
-        <a href="#" className={linkClass}>
-          synell
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className={linkClass}>
+          <Lockup className="h-6 w-auto" title="synell" />
         </a>
         <ul className="hidden items-center gap-6 md:flex">
           {LINKS.map((l) => (
@@ -58,13 +63,13 @@ export default function Nav() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
-          <Button href="#waitlist" variant="primary" className="w-auto">
+          <Button href="#waitlist" variant="primary" className="w-auto" onClick={onWaitlistClick}>
             Join the waitlist
           </Button>
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink focus-visible:outline-2 focus-visible:outline-brand md:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink hover:text-brand-hover active:text-brand-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out) md:hidden"
             aria-label="Menu"
             aria-expanded={open}
             aria-controls="mobile-menu"
@@ -95,7 +100,7 @@ export default function Nav() {
             </ul>
             <button
               type="button"
-              className="inline-flex min-h-11 min-w-11 items-center text-muted focus-visible:outline-2 focus-visible:outline-brand"
+              className="inline-flex min-h-11 min-w-11 items-center text-muted hover:text-brand-hover active:text-brand-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out)"
               onClick={() => {
                 setOpen(false);
                 toggleRef.current?.focus();

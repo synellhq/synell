@@ -1,6 +1,7 @@
 import Section from "@/components/Section";
 import { SAMPLE_REPORT, averageBand, checksLabel, leaningLabel } from "@/src/lib/sample-report";
 import { linearScale, seriesToPath } from "@/src/lib/chart";
+import ScrollDraw from "@/src/components/motion/ScrollDraw";
 
 const W = 480;
 const H = 300;
@@ -64,7 +65,8 @@ function DoseChart() {
               y,
             )}
             fill="none"
-            className={LINE_CLASSES[i % LINE_CLASSES.length]}
+            pathLength={1}
+            className={`${LINE_CLASSES[i % LINE_CLASSES.length]} draw-line`}
             strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -106,6 +108,7 @@ function HoursPanel() {
     <div className="min-w-0">
       <h3 className="text-base font-semibold text-ink">Focus by hours since dose</h3>
       <DoseChart />
+      <ScrollDraw />
     </div>
   );
 }
