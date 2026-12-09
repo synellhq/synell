@@ -2,7 +2,9 @@
 
 export type ReportPoint = { hours: number; score: number };
 
-export type DoseSeries = { name: string; series: ReportPoint[] };
+export type WeeklyAverage = { checks: number; mean: number; low: number; high: number };
+
+export type DoseSeries = { name: string; series: ReportPoint[]; weekly: WeeklyAverage };
 
 export type ComparisonRow = {
   label: string;
@@ -30,6 +32,8 @@ export type SampleReport = {
     checksPlanned: number;
   };
   doses: DoseSeries[];
+  minChecks: number;
+  thinDataNote: string;
   comparison: ComparisonRow[];
   sleep: SleepPair[];
   loggedEffects: LoggedEffects;
@@ -44,9 +48,12 @@ export const SAMPLE_REPORT: SampleReport = {
     checksDone: 25,
     checksPlanned: 28,
   },
+  minChecks: 10,
+  thinDataNote: "Not enough checks yet to compare",
   doses: [
     {
       name: "Dose A",
+      weekly: { checks: 12, mean: 66, low: 58, high: 74 },
       series: [
         { hours: 0, score: 22 },
         { hours: 1, score: 48 },
@@ -59,6 +66,7 @@ export const SAMPLE_REPORT: SampleReport = {
     },
     {
       name: "Dose B",
+      weekly: { checks: 13, mean: 70, low: 63, high: 77 },
       series: [
         { hours: 0, score: 22 },
         { hours: 1, score: 34 },
@@ -104,3 +112,22 @@ export const SAMPLE_REPORT: SampleReport = {
   disclaimer:
     "Shows patterns in recorded data. Not a diagnosis, not a dose recommendation. Your prescriber decides.",
 };
+
+export function checksLabel(name: string, checks: number): string {
+  return `${name}, ${checks} ${checks === 1 ? "check" : "checks"}`;
+}
+
+function clampPct(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return Math.min(100, Math.max(0, v));
+}
+
+export function averageBand(
+  w: WeeklyAverage,
+  minChecks: number,
+): { thin: true } | { thin: false; left: number; width: number; mean: number } {
+  if (!(w.checks >= minChecks)) return { thin: true };
+  const left = clampPct(w.low);
+  const width = Math.max(0, clampPct(w.high) - left);
+  return { thin: false, left, width, mean: clampPct(w.mean) };
+}
