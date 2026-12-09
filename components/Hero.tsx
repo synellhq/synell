@@ -5,7 +5,7 @@ export default function Hero() {
   return (
     <section className="wrap flex min-h-[calc(100svh-4rem)] items-center py-12">
       <div className="hero-enter grid w-full items-center gap-10 lg:grid-cols-2">
-        <div className="min-w-0">
+        <div className="min-w-0" style={{ "--i": 0 } as React.CSSProperties}>
           <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             ADHD medication, measured
           </h1>
@@ -22,7 +22,7 @@ export default function Hero() {
             Synell tracks focus and shows patterns; the prescriber decides.
           </p>
         </div>
-        <div className="min-w-0 rounded-lg border border-border bg-card p-4">
+        <div className="min-w-0 rounded-lg border border-border bg-card p-4" style={{ "--i": 1 } as React.CSSProperties}>
           <FocusChart />
         </div>
       </div>

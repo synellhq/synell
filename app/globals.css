@@ -16,6 +16,16 @@
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --ease-out: cubic-bezier(.2,.7,.2,1);
+  --dur-1: 150ms;
+  --dur-2: 250ms;
+  --dur-3: 400ms;
+  --nav-h: 4rem;
+}
+
+[id] { scroll-margin-top: var(--nav-h); }
+
 html {
   overflow-wrap: break-word;
 }
@@ -36,7 +46,11 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-enter { animation: hero-enter 600ms ease-out both; }
+  html { scroll-behavior: smooth; }
+  .hero-enter > * {
+    animation: hero-enter var(--dur-3) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
