@@ -206,5 +206,5 @@ test("layout resolves consent server-side and renders the banner; footer has Coo
   const footer = stripComments(read("components/Footer.tsx"));
   assert.match(footer, /Cookie settings/);
   assert.match(footer, /data-cookie-settings/);
-  assert.ok(footer.includes("(c) 2026 Synell"), "footer text kept");
+  assert.match(footer, /(?:©|&copy;) 2026 Synell/, "footer text kept");
 });
