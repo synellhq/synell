@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
+import { track } from "@/src/lib/client/track";
 import { Lockup } from "@/src/components/brand/Logo";
 
 const LINKS = [
@@ -40,6 +41,8 @@ export default function Nav() {
     };
   }, [open]);
 
+  const onWaitlistClick = () => track("cta_click", { label: "nav" });
+
   const linkClass =
     "inline-flex min-h-11 min-w-11 items-center text-ink hover:text-brand focus-visible:outline-2 focus-visible:outline-brand";
 
@@ -60,7 +63,7 @@ export default function Nav() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
-          <Button href="#waitlist" variant="primary" className="w-auto">
+          <Button href="#waitlist" variant="primary" className="w-auto" onClick={onWaitlistClick}>
             Join the waitlist
           </Button>
           <button

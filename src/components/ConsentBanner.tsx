@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import { postJson } from "@/src/lib/client/post";
+import { setConsent } from "@/src/lib/client/track";
 import type { ConsentState, ConsentValue } from "@/src/lib/consent";
 
 export default function ConsentBanner({ consent }: { consent: ConsentState }) {
@@ -25,6 +26,7 @@ export default function ConsentBanner({ consent }: { consent: ConsentState }) {
     setBusy(true);
     try {
       await postJson("/api/consent", { consent: value });
+      setConsent(value);
       setVisible(false);
     } catch {
       // Keep the banner open; the visitor can try again.

@@ -1,4 +1,7 @@
+"use client";
+
 import { FACTS, getFact, type FactId } from "@/src/lib/facts";
+import { track } from "@/src/lib/client/track";
 
 export default function Cite({ id, block = false }: { id: FactId; block?: boolean }) {
   const fact = getFact(id);
@@ -7,7 +10,7 @@ export default function Cite({ id, block = false }: { id: FactId; block?: boolea
   return (
     <>
       <sup>
-        <a href={`/sources#${fact.id}`} className="text-brand underline">
+        <a href={`/sources#${fact.id}`} className="text-brand underline" onClick={() => track("sources_opened")}>
           [{n}]
         </a>
       </sup>

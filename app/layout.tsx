@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import ConsentBanner from "@/src/components/ConsentBanner";
+import PageviewTracker from "@/src/components/PageviewTracker";
 import { resolveConsent } from "@/src/lib/consent";
 import { SITE_ROUTES } from "@/src/lib/site";
 import "./globals.css";
@@ -66,6 +67,7 @@ export default async function RootLayout({
           {children}
         </div>
         <Footer />
+        <PageviewTracker consent={consent} />
         <ConsentBanner consent={consent} />
       </body>
     </html>
