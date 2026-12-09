@@ -76,7 +76,7 @@ const MOCKS = [CheckMock, DoseMock, ReportMock];
 
 export default function HowItWorks() {
   return (
-    <Section id="how-it-works" className="rail-section">
+    <Section id="how-it-works" tone="surface" className="rail-section">
       <h2 className="text-3xl font-semibold text-ink">How Synell works</h2>
       <p className="mt-4 max-w-2xl text-base text-muted">
         Synell tracks a daily check and shows patterns in one report for your prescriber.

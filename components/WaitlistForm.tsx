@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Button from "@/components/Button";
 import { postJson, PostJsonError } from "@/src/lib/client/post";
@@ -9,6 +9,11 @@ import { firstInvalid, mapSubmitError } from "@/src/lib/form-submit";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
+  const uid = useId();
+  const formId = `waitlist-${source}-${uid}`;
+  const emailId = `${formId}-email`;
+  const companyId = `${formId}-company`;
+  const errorId = `${formId}-error`;
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [error, setError] = useState("");
@@ -57,7 +62,6 @@ export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
   if (done) {
     return (
       <p
-        id="waitlist"
         data-source={source}
         aria-live="polite"
         className="text-lg font-medium break-words text-ink"
@@ -69,13 +73,12 @@ export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
 
   return (
     <form
-      id="waitlist"
       data-source={source}
       noValidate
       onSubmit={onSubmit}
       className="flex flex-col gap-3"
     >
-      <label htmlFor="waitlist-email" className="text-sm font-medium text-ink">
+      <label htmlFor={emailId} className="text-sm font-medium text-ink">
         Email address
       </label>
       <p className="min-h-5 text-sm break-words text-ink" role="alert">
@@ -84,20 +87,20 @@ export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
       <div className="flex flex-col gap-3 sm:flex-row">
         <input
           type="email"
-          id="waitlist-email"
+          id={emailId}
           ref={emailRef}
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           aria-invalid={!!error}
-          aria-describedby={error ? "waitlist-error" : undefined}
+          aria-describedby={error ? errorId : undefined}
           className="min-h-11 w-full min-w-0 rounded-md border border-muted bg-card px-3"
         />
         <div className="sr-only">
           <input
             type="text"
             name="company"
-            id="waitlist-company"
+            id={companyId}
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             aria-hidden="true"
@@ -110,7 +113,7 @@ export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
         </Button>
       </div>
       <p
-        id="waitlist-error"
+        id={errorId}
         role="alert"
         className="min-h-5 text-sm break-words text-ink"
       >

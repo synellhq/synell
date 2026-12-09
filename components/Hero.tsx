@@ -3,7 +3,7 @@ import WaitlistForm from "@/components/WaitlistForm";
 
 export default function Hero() {
   return (
-    <section className="wrap flex min-h-[calc(100svh-4rem)] items-center py-12">
+    <section className="band wrap flex min-h-[calc(100svh-4rem)] items-center">
       <div className="hero-enter grid w-full items-center gap-10 lg:grid-cols-2">
         <div className="min-w-0" style={{ "--i": 0 } as React.CSSProperties}>
           <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
@@ -15,7 +15,7 @@ export default function Hero() {
           <p className="mt-3 text-base text-ink">
             About a minute a day, most days, for 4 weeks. Your first Dose Report after 4 weeks.
           </p>
-          <div className="mt-8">
+          <div id="waitlist" className="mt-8">
             <WaitlistForm source="hero" />
           </div>
           <p className="mt-4 text-sm text-muted">

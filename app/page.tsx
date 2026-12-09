@@ -9,6 +9,7 @@ import ForParents from "@/components/ForParents";
 import ByTheNumbers from "@/src/components/sections/ByTheNumbers";
 import Interviews from "@/components/Interviews";
 import FAQ from "@/components/FAQ";
+import FinalCta from "@/components/FinalCta";
 
 const TITLE = "Synell — ADHD medication, measured";
 const description = SITE_ROUTES.find((r) => r.path === "/")!.description;
@@ -33,6 +34,7 @@ export default function Home() {
       <ByTheNumbers />
       <Interviews />
       <FAQ />
+      <FinalCta />
     </main>
   );
 }

@@ -22,7 +22,11 @@
   --dur-2: 250ms;
   --dur-3: 400ms;
   --nav-h: 4rem;
+  --section-py: clamp(4rem, 8vw, 7rem);
 }
+
+.band { padding-block: var(--section-py); }
+.band-surface { background: var(--color-surface); }
 
 [id] { scroll-margin-top: var(--nav-h); }
 
