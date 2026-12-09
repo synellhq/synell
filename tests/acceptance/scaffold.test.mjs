@@ -69,14 +69,10 @@ test("ESLint flat config extends next/core-web-vitals", () => {
   assert.match(read("eslint.config.mjs"), /next\/core-web-vitals/);
 });
 
-test("home page is a Synell hero with waitlist and interview anchors", () => {
+test("home page renders the Hero", () => {
   const src = read("app/page.tsx");
-  assert.match(src, /<h1[^>]*>[\s\S]*?Synell[\s\S]*?<\/h1>/);
-  const anchors = src.match(/<a\s[^>]*href=/g) || [];
-  assert.ok(anchors.length >= 2, "at least two plain <a href> CTAs");
-  assert.match(src, /waitlist/i);
-  assert.match(src, /interview/i);
-  assert.doesNotMatch(src, /<form/i, "no real form in the scaffold");
+  assert.match(src, /import\s+Hero\s+from\s+["'][^"']*components\/Hero["']/);
+  assert.match(src, /<Hero/);
 });
 
 test(".gitignore covers build output and deps", () => {

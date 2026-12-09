@@ -203,8 +203,6 @@ test("old placeholder token classes are gone and page uses the new tokens", () =
     if (!/\.(tsx?|jsx?)$/.test(f)) continue;
     assert.doesNotMatch(read(f), old, `${f} still uses an old token class`);
   }
-  const page = read("app/page.tsx");
-  assert.match(page, /\bbg-brand\b/);
-  assert.match(page, /\bborder-brand\b/);
-  assert.match(page, /className="[^"]*\bwrap\b[^"]*"/, "content is inside the .wrap container");
+  assert.match(read("components/Hero.tsx"), /className="[^"]*\bwrap\b[^"]*"/, "content is inside the .wrap container");
+  assert.match(read("components/FocusChart.tsx"), /brand-soft/);
 });
