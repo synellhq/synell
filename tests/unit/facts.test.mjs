@@ -46,6 +46,15 @@ test('rejects duplicate ids and non-objects', () => {
   assert.ok(validateFacts([null]).length > 0);
 });
 
+test('accepts a valid figure', () => {
+  assert.deepEqual(validateFacts([fx('F1', { figure: '12%' })]), []);
+});
+
+test('rejects a blank or non-string figure', () => {
+  assert.ok(validateFacts([fx('F1', { figure: '  ' })]).length > 0);
+  assert.ok(validateFacts([fx('F1', { figure: 42 })]).length > 0);
+});
+
 test('shipped FACTS are valid and FACT_IDS has 14 unique entries', () => {
   assert.deepEqual(validateFacts(FACTS), []);
   assert.equal(FACT_IDS.length, 14);

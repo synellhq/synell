@@ -28,6 +28,8 @@ export interface Fact {
   year: number;
   /** What we use it for. */
   use: string;
+  /** Display number, e.g. as printed big. */
+  figure?: string;
 }
 
 export const FACT_IDS: readonly FactId[] = [
@@ -79,6 +81,12 @@ export function validateFacts(facts: readonly unknown[]): string[] {
       const v = f[field];
       if (typeof v !== "string" || v.trim() === "") {
         problems.push(`${name}: ${field} must be a non-empty string`);
+      }
+    }
+
+    if (f.figure !== undefined) {
+      if (typeof f.figure !== "string" || f.figure.trim() === "") {
+        problems.push(`${name}: figure must be a non-empty string`);
       }
     }
 

@@ -175,13 +175,13 @@ test("Interviews is a server Section id='interviews' with the heading, copy, exa
   assert.doesNotMatch(raw, /validated|proven|clinically|FDA|guarantee/i, "no validation claims");
 });
 
-test("app/page.tsx renders <Interviews /> directly after <ForParents />", () => {
+test("app/page.tsx renders <Interviews /> after <ForParents /> with only <ByTheNumbers /> between", () => {
   const src = stripComments(read("app/page.tsx"));
   assert.match(src, /import\s+Interviews\s+from\s+["'](?:@\/|(?:\.\.\/)+)components\/Interviews["']/, "imports Interviews");
   const par = src.search(/<ForParents\b/);
   const iv = src.search(/<Interviews\b/);
   assert.ok(par >= 0, "ForParents still rendered");
   assert.ok(iv > par, "<Interviews /> comes after <ForParents />");
-  const between = src.slice(par, iv).replace(/<ForParents\b[^>]*\/>/, "").trim();
-  assert.equal(between, "", "nothing between <ForParents /> and <Interviews />");
+  const between = src.slice(par, iv).replace(/<ForParents\b[^>]*\/>/, "").replace(/<ByTheNumbers\b[^>]*\/>/, "").trim();
+  assert.equal(between, "", "nothing but <ByTheNumbers /> between <ForParents /> and <Interviews />");
 });
