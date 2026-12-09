@@ -3,6 +3,7 @@ import Problem from "@/components/Problem";
 import HowItWorks from "@/components/HowItWorks";
 import DoseReport from "@/components/DoseReport";
 import ForParents from "@/components/ForParents";
+import Interviews from "@/components/Interviews";
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
       <HowItWorks />
       <DoseReport />
       <ForParents />
+      <Interviews />
     </main>
   );
 }
