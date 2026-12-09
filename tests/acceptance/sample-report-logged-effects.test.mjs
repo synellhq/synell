@@ -11,7 +11,7 @@ after(() => {
   for (const d of tmpDirs) rmSync(d, { recursive: true, force: true });
 });
 
-const BRINGS = "focus by hours since dose, dose vs dose, mood, appetite and sleep";
+const BRINGS = "focus by hours since dose, on vs off, sleep, mood and appetite";
 
 function read(rel) {
   const p = join(root, rel);
@@ -107,10 +107,10 @@ test("prescriber line lists mood, appetite and sleep everywhere", () => {
   assert.ok(hiw.includes(BRINGS), `HowItWorks step 3 includes '${BRINGS}'`);
   assert.doesNotMatch(hiw, /\bmeasured\b|detect|diagnos/i);
   const brand = read("BRAND.md");
-  assert.match(brand, /dose vs dose[^\n]*mood, appetite and sleep/, "BRAND.md report description lists mood, appetite and sleep");
+  assert.match(brand, /on vs off, sleep, mood and appetite/, "BRAND.md report description lists mood, appetite and sleep");
   for (const rel of ["components/Hero.tsx", "components/FAQ.tsx", "components/ForParents.tsx", "components/DoseReport.tsx", "app/page.tsx", "app/layout.tsx", "app/opengraph-image.tsx"]) {
     const s = read(rel);
-    if (/dose vs dose/i.test(s)) assert.ok(s.includes("mood, appetite and sleep"), `${rel} prescriber line updated`);
+    if (/focus by hours since dose, dose vs dose/i.test(s)) assert.ok(s.includes("mood, appetite and sleep"), `${rel} prescriber line updated`);
     assert.doesNotMatch(s, /\b1[38]\s*(of|\/)\s*18\b|18 (public )?(parent-forum )?threads/i, `${rel} quotes no forum counts`);
   }
 });

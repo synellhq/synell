@@ -1,5 +1,5 @@
 import Section from "@/components/Section";
-import { SAMPLE_REPORT, averageBand, checksLabel } from "@/src/lib/sample-report";
+import { SAMPLE_REPORT, averageBand, checksLabel, leaningLabel } from "@/src/lib/sample-report";
 import { linearScale, seriesToPath } from "@/src/lib/chart";
 
 const W = 480;
@@ -27,13 +27,31 @@ function DoseChart() {
   const x = linearScale([0, 10], [LEFT, RIGHT]);
   const y = linearScale([0, 100], [BOTTOM, TOP]);
   const names = SAMPLE_REPORT.doses.map((d) => d.name).join(" and ");
+  const base = SAMPLE_REPORT.baseline;
+  const baseTop = y(base.high);
+  const baseBottom = y(base.low);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label={`Sample chart of focus score over hours after the dose for ${names}. Sample data, not real.`}
+      aria-label={`Sample chart of focus score over hours after the dose for ${names}, with a shaded band for ${base.label}, ${base.low} to ${base.high}. Sample data, not real.`}
     >
+      <rect
+        x={LEFT}
+        y={baseTop}
+        width={RIGHT - LEFT}
+        height={Math.max(0, baseBottom - baseTop)}
+        className="fill-muted opacity-20"
+      />
+      <text
+        x={x(5)}
+        y={(baseTop + baseBottom) / 2 + 4}
+        textAnchor="middle"
+        className="fill-muted text-[11px]"
+      >
+        {base.label}
+      </text>
       <line x1={LEFT} y1={BOTTOM} x2={RIGHT} y2={BOTTOM} className="stroke-muted" strokeWidth={1} />
       {SAMPLE_REPORT.doses.map((d, i) => {
         if (d.series.length < 2) return null;
@@ -83,22 +101,40 @@ function DoseChart() {
   );
 }
 
+function HoursPanel() {
+  return (
+    <div className="min-w-0">
+      <h3 className="text-base font-semibold text-ink">Focus by hours since dose</h3>
+      <DoseChart />
+    </div>
+  );
+}
+
 function WeeklyAverages() {
   return (
     <div className="min-w-0">
-      <h3 className="text-base font-semibold text-ink">Weekly average focus score</h3>
-      <p className="mt-1 text-xs text-muted">Shaded band shows how sure. Sample data.</p>
+      <h3 className="text-base font-semibold text-ink">Dose vs dose</h3>
+      <p className="mt-1 text-xs text-muted">
+        Weekly average focus score. Shaded band shows how sure. Sample data.
+      </p>
       <ul className="mt-3 space-y-3">
         {SAMPLE_REPORT.doses.map((d) => {
           const label = checksLabel(d.name, d.weekly.checks);
           const band = averageBand(d.weekly, SAMPLE_REPORT.minChecks);
           return (
             <li key={d.name} className="min-w-0">
-              <p className="text-base text-ink">{label}</p>
+              <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+                <p className="min-w-0 text-base text-ink">{label}</p>
+                {band.thin ? null : (
+                  <p className="text-sm tabular-nums text-muted">
+                    {`range ${d.weekly.low}–${d.weekly.high}`}
+                  </p>
+                )}
+              </div>
               {band.thin ? (
                 <p className="text-sm text-muted">{SAMPLE_REPORT.thinDataNote}</p>
               ) : (
-                <div className="mt-1 flex items-center gap-3">
+                <div className="mt-1 flex min-w-0 items-center gap-3">
                   <div
                     className="relative h-3 min-w-0 flex-1 rounded-[6px] bg-brand-soft"
                     role="img"
@@ -123,6 +159,9 @@ function WeeklyAverages() {
           );
         })}
       </ul>
+      <p className="mt-3 text-sm text-ink">
+        {leaningLabel(SAMPLE_REPORT.doses[0], SAMPLE_REPORT.doses[1], SAMPLE_REPORT.minChecks)}
+      </p>
     </div>
   );
 }
@@ -278,7 +317,7 @@ export default function DoseReport() {
         <div className="grid gap-6 p-5 md:grid-cols-2">
           <div className="min-w-0 space-y-4">
             <ReportHeader />
-            <DoseChart />
+            <HoursPanel />
             <WeeklyAverages />
             <LoggedEffects />
           </div>
