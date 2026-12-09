@@ -1,11 +1,11 @@
-import { env } from "../env";
+import { env, features } from "../env";
 import { createMemoryStore } from "./memory";
 import { createFileStore } from "./file";
 import type { Store } from "./types";
 
-type Driver = "memory" | "file";
+type Driver = "memory" | "file" | "supabase";
 
-let store: Store | null = null;
+let store: Promise<Store> | null = null;
 let resolved: Driver | null = null;
 let warned = false;
 
@@ -14,10 +14,9 @@ function resolveDriver(): Driver {
   let driver: Driver;
   if (env.STORAGE_DRIVER === "memory") {
     driver = "memory";
+  } else if (env.STORAGE_DRIVER === "supabase" && features.supabase) {
+    driver = "supabase";
   } else {
-    if (env.STORAGE_DRIVER === "supabase") {
-      console.warn("STORAGE_DRIVER=supabase is not implemented yet; falling back to the local .data/ driver.");
-    }
     driver = "file";
   }
   if (driver === "file" && env.NODE_ENV === "production" && !warned) {
@@ -30,12 +29,26 @@ function resolveDriver(): Driver {
   return driver;
 }
 
-export function getStore(): Store {
-  if (!store) store = resolveDriver() === "memory" ? createMemoryStore() : createFileStore();
+async function createStore(driver: Driver): Promise<Store> {
+  if (driver === "memory") return createMemoryStore();
+  if (driver === "supabase") {
+    const mod = await import("./supabase");
+    return mod.createSupabaseStore();
+  }
+  return createFileStore();
+}
+
+export function getStore(): Promise<Store> {
+  if (!store) {
+    store = createStore(resolveDriver()).catch((err) => {
+      store = null;
+      throw err;
+    });
+  }
   return store;
 }
 
 export function storageStatus(): { driver: Driver; persistent: boolean } {
   const driver = resolveDriver();
-  return { driver, persistent: driver === "file" };
+  return { driver, persistent: driver !== "memory" };
 }
