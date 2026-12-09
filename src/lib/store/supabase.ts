@@ -75,8 +75,35 @@ function toInterview(r: Row): InterviewRequest {
   };
 }
 
+const EVENT_NAMES: readonly string[] = [
+  "pageview",
+  "cta_click",
+  "waitlist_submitted",
+  "interview_submitted",
+  "interactive_completed",
+  "sources_opened",
+];
+const HASH_RE = /^[0-9a-f]{64}$/;
+
+/** Throws on an invalid event; returns the label, or undefined when absent or empty. */
+function checkEvent(input: NewEvent): string | undefined {
+  if (!EVENT_NAMES.includes(input?.type)) throw new Error("invalid event type");
+  const label: unknown = input.label;
+  if (label !== undefined && (typeof label !== "string" || label.length > 64)) throw new Error("invalid event label");
+  if (typeof input.visitorHash !== "string" || !HASH_RE.test(input.visitorHash)) throw new Error("invalid visitor hash");
+  return label ? (label as string) : undefined;
+}
+
 function toEvent(r: Row): AnalyticsEvent {
-  return { id: String(r.id), name: String(r.name), path: String(r.path), createdAt: String(r.created_at) };
+  const ev: AnalyticsEvent = {
+    id: String(r.id),
+    type: String(r.name) as AnalyticsEvent["type"],
+    path: String(r.path),
+    visitorHash: typeof r.visitor_hash === "string" ? r.visitor_hash : null,
+    createdAt: String(r.created_at),
+  };
+  if (typeof r.label === "string" && r.label) ev.label = r.label;
+  return ev;
 }
 
 async function loadDefaultClient(): Promise<SupabaseQueryClient> {
@@ -177,8 +204,16 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
       return toInterview((res.data as Row | null) ?? row);
     },
     async addEvent(input: NewEvent) {
+      const label = checkEvent(input);
       const client = await db();
-      const row = { id: randomUUID(), name: input.name, path: input.path, created_at: now().toISOString() };
+      const row = {
+        id: randomUUID(),
+        name: input.type,
+        path: input.path,
+        label: label ?? null,
+        visitor_hash: input.visitorHash,
+        created_at: now().toISOString(),
+      };
       const res = check("insert event", await client.from(EVENTS).insert(row).select().single());
       return toEvent((res.data as Row | null) ?? row);
     },
@@ -215,10 +250,17 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
       const client = await db();
       const res = check(
         "event summary",
-        await client.from(EVENTS).select("created_at, path").gte("created_at", windowStart)
+        await client
+          .from(EVENTS)
+          .select("created_at, path, name, label, visitor_hash")
+          .gte("created_at", windowStart)
       );
       const paths = new Map<string, number>();
+      const ctas = new Map<string, number>();
+      const visitors = new Set<string>();
       let total = 0;
+      let waitlistSubmitted = 0;
+      let interactiveCompleted = 0;
       for (const e of rows(res.data)) {
         const at = index.get(String(e.created_at).slice(0, 10));
         if (at === undefined) continue;
@@ -226,11 +268,29 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
         total++;
         const path = String(e.path);
         paths.set(path, (paths.get(path) ?? 0) + 1);
+        if (e.name === "cta_click") {
+          const label = typeof e.label === "string" && e.label ? e.label : "(none)";
+          ctas.set(label, (ctas.get(label) ?? 0) + 1);
+        } else if (e.name === "waitlist_submitted") waitlistSubmitted++;
+        else if (e.name === "interactive_completed") interactiveCompleted++;
+        if (typeof e.visitor_hash === "string" && e.visitor_hash) visitors.add(e.visitor_hash);
       }
       const byPath = [...paths.entries()]
         .map(([path, count]) => ({ path, count }))
         .sort((a, b) => b.count - a.count || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-      return { days: n, total, byDay, byPath };
+      const ctaClicks = [...ctas.entries()]
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+      return {
+        days: n,
+        total,
+        byDay,
+        byPath,
+        ctaClicks,
+        uniqueVisitors: visitors.size,
+        waitlistSubmitted,
+        interactiveCompleted,
+      };
     },
     async updateInterviewStatus(id: string, status: InterviewStatus) {
       const client = await db();

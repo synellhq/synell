@@ -18,6 +18,24 @@ import type {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 const DAY_MS = 86_400_000;
+const EVENT_NAMES: readonly string[] = [
+  "pageview",
+  "cta_click",
+  "waitlist_submitted",
+  "interview_submitted",
+  "interactive_completed",
+  "sources_opened",
+];
+const HASH_RE = /^[0-9a-f]{64}$/;
+
+/** Throws on an invalid event; returns the label, or undefined when absent or empty. */
+function checkEvent(input: NewEvent): string | undefined {
+  if (!EVENT_NAMES.includes(input?.type)) throw new Error("invalid event type");
+  const label: unknown = input.label;
+  if (label !== undefined && (typeof label !== "string" || label.length > 64)) throw new Error("invalid event label");
+  if (typeof input.visitorHash !== "string" || !HASH_RE.test(input.visitorHash)) throw new Error("invalid visitor hash");
+  return label ? (label as string) : undefined;
+}
 
 function paginate<T extends { createdAt: string }>(items: T[], opts?: ListOptions): Page<T> {
   const raw = opts?.limit;
@@ -104,10 +122,13 @@ export function createFileStore(opts?: { dir?: string; now?: () => Date }): Stor
     },
     addEvent(input: NewEvent) {
       return enqueue(async () => {
+        const label = checkEvent(input);
         const rec: AnalyticsEvent = {
           id: randomUUID(),
-          name: input.name,
+          type: input.type,
           path: input.path,
+          ...(label ? { label } : {}),
+          visitorHash: input.visitorHash,
           createdAt: now().toISOString(),
         };
         await append("events", rec);
@@ -145,18 +166,40 @@ export function createFileStore(opts?: { dir?: string; now?: () => Date }): Stor
         byDay.push({ day, count: 0 });
       }
       const paths = new Map<string, number>();
+      const ctas = new Map<string, number>();
+      const visitors = new Set<string>();
       let total = 0;
+      let waitlistSubmitted = 0;
+      let interactiveCompleted = 0;
       for (const e of events) {
         const at = index.get(String(e.createdAt).slice(0, 10));
         if (at === undefined) continue;
         byDay[at].count++;
         total++;
         paths.set(e.path, (paths.get(e.path) ?? 0) + 1);
+        if (e.type === "cta_click") {
+          const label = e.label || "(none)";
+          ctas.set(label, (ctas.get(label) ?? 0) + 1);
+        } else if (e.type === "waitlist_submitted") waitlistSubmitted++;
+        else if (e.type === "interactive_completed") interactiveCompleted++;
+        if (e.visitorHash) visitors.add(e.visitorHash);
       }
       const byPath = [...paths.entries()]
         .map(([path, count]) => ({ path, count }))
         .sort((a, b) => b.count - a.count || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-      return { days: n, total, byDay, byPath };
+      const ctaClicks = [...ctas.entries()]
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+      return {
+        days: n,
+        total,
+        byDay,
+        byPath,
+        ctaClicks,
+        uniqueVisitors: visitors.size,
+        waitlistSubmitted,
+        interactiveCompleted,
+      };
     },
     updateInterviewStatus(id: string, status: InterviewStatus) {
       return enqueue(async () => {

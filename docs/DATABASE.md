@@ -1,9 +1,13 @@
 # Database
 
-The Supabase schema lives in `supabase/migrations/`. The first migration is
-`20261209000000_init.sql`. It creates four tables: `waitlist_signups`,
-`interview_requests`, `analytics_events` and `rate_limits`. It also creates one
-function, `rate_limit_hit`.
+The Supabase schema lives in `supabase/migrations/`. There are two
+migrations, applied in order:
+
+- `20261209000000_init.sql` creates four tables: `waitlist_signups`,
+  `interview_requests`, `analytics_events` and `rate_limits`. It also creates
+  one function, `rate_limit_hit`.
+- `20261210000000_analytics_events_v2.sql` extends `analytics_events` (see
+  [Analytics events v2](#analytics-events-v2)).
 
 ## How to apply
 
@@ -78,6 +82,36 @@ arguments `SupabaseRateLimitStore.hit` actually sends.
 uses the display labels, and the validation module (`src/lib/validation.ts`)
 uses the slug form. The check constraint allows both, so either path can
 insert.
+
+## Analytics events v2
+
+`20261210000000_analytics_events_v2.sql` is forward-only. It:
+
+1. Drops the old `analytics_events_name_check`.
+2. Renames existing `page_view` rows to `pageview`.
+3. Re-adds `analytics_events_name_check` with six names: `pageview`,
+   `cta_click`, `waitlist_submitted`, `interview_submitted`,
+   `interactive_completed` and `sources_opened`.
+4. Adds two nullable columns. Existing rows get `NULL` for both.
+   - `label text`: at most 64 characters (`char_length(label) <= 64`).
+   - `visitor_hash text`: exactly 64 lowercase hex characters
+     (`visitor_hash ~ '^[0-9a-f]{64}$'`).
+
+RLS is unchanged: still enabled and forced, no policies, no grants to `public`,
+`anon` or `authenticated`.
+
+The stores (`src/lib/store/*.ts`) use different names from the columns:
+
+| TypeScript (`AnalyticsEvent`/`NewEvent`) | Column         |
+| ---------------------------------------- | -------------- |
+| `type`                                   | `name`         |
+| `label` (omitted when absent)            | `label` (NULL) |
+| `visitorHash` (`null` for legacy rows)   | `visitor_hash` |
+| `createdAt`                              | `created_at`   |
+
+`addEvent` rejects an unknown type, a label over 64 characters or a
+`visitorHash` that isn't 64 lowercase hex characters before writing anything.
+An empty label counts as no label.
 
 ## Retention
 

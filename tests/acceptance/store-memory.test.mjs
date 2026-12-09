@@ -64,7 +64,7 @@ test("no IP, user agent or selections are stored", async () => {
   const extra = { ip: "203.0.113.77", userAgent: "SentinelAgent/9.9", selections: ["sentinel-choice"] };
   await store.addSignup({ email: "b@example.com", ...extra });
   await store.addInterview({ name: "Sam", email: "s@example.com", role: "parent", ageRange: "15-17", ...extra });
-  await store.addEvent({ name: "pageview", path: "/", ...extra });
+  await store.addEvent({ type: "pageview", path: "/", visitorHash: "a".repeat(64), ...extra });
   const dump = JSON.stringify([
     await store.listSignups(),
     await store.listInterviews(),
@@ -121,13 +121,13 @@ test("eventSummary counts events by UTC day and by path within the window", asyn
   const { createMemoryStore } = await load();
   const c = clock("2026-03-01T09:00:00Z");
   const store = createMemoryStore({ now: c.now });
-  await store.addEvent({ name: "pageview", path: "/old" });
+  await store.addEvent({ type: "pageview", path: "/old", visitorHash: "a".repeat(64) });
   c.set("2026-03-09T08:00:00Z");
-  await store.addEvent({ name: "pageview", path: "/faq" });
+  await store.addEvent({ type: "pageview", path: "/faq", visitorHash: "a".repeat(64) });
   c.set("2026-03-10T07:00:00Z");
-  await store.addEvent({ name: "pageview", path: "/" });
+  await store.addEvent({ type: "pageview", path: "/", visitorHash: "a".repeat(64) });
   c.set("2026-03-10T11:00:00Z");
-  await store.addEvent({ name: "pageview", path: "/" });
+  await store.addEvent({ type: "pageview", path: "/", visitorHash: "a".repeat(64) });
   c.set("2026-03-10T12:00:00Z");
 
   const sum = await store.eventSummary({ days: 7 });

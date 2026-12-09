@@ -228,7 +228,7 @@ test("rows use the agreed tables and snake_case columns, mapped back to camelCas
   assert.equal(iv.createdAt, "2026-03-10T12:00:00.000Z");
   assert.equal(f.tables.interview_requests[0].age_range, "6-9");
 
-  const ev = await store.addEvent({ name: "pageview", path: "/faq" });
+  const ev = await store.addEvent({ type: "pageview", path: "/faq", visitorHash: "a".repeat(64) });
   assert.equal(ev.path, "/faq");
   assert.equal(f.tables.analytics_events[0].path, "/faq");
   assert.equal(f.tables.analytics_events[0].created_at, "2026-03-10T12:00:00.000Z");
@@ -261,7 +261,7 @@ test("supabase errors are surfaced as rejections, never as bogus data", async ()
   const boom = () => { f.state.failNext = { code: "XX000", message: "boom" }; };
   boom(); await assert.rejects(store.countSignups());
   boom(); await assert.rejects(store.listSignups());
-  boom(); await assert.rejects(store.addEvent({ name: "pageview", path: "/" }));
+  boom(); await assert.rejects(store.addEvent({ type: "pageview", path: "/", visitorHash: "a".repeat(64) }));
   boom(); await assert.rejects(store.addSignup({ email: "x@example.com" }));
   boom(); await assert.rejects(store.eventSummary({ days: 7 }));
   boom(); await assert.rejects(store.updateInterviewStatus("some-id", "done"));
