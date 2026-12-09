@@ -12,6 +12,16 @@ export type ComparisonRow = {
 
 export type SleepPair = { sleepHours: number; nextDayScore: number };
 
+export type LoggedRow = { name: string; ratings: (number | null)[] };
+
+export type LoggedEffects = {
+  label: string;
+  caption: string;
+  hours: number[];
+  levels: string[];
+  rows: LoggedRow[];
+};
+
 export type SampleReport = {
   header: {
     subject: string;
@@ -22,6 +32,7 @@ export type SampleReport = {
   doses: DoseSeries[];
   comparison: ComparisonRow[];
   sleep: SleepPair[];
+  loggedEffects: LoggedEffects;
   questions: string[];
   disclaimer: string;
 };
@@ -74,6 +85,17 @@ export const SAMPLE_REPORT: SampleReport = {
     { sleepHours: 8, nextDayScore: 73 },
     { sleepHours: 8.5, nextDayScore: 78 },
   ],
+  loggedEffects: {
+    label: "Sample data",
+    caption: "Logged by you, one tap each. Not a test.",
+    hours: [0, 2, 4, 6, 8, 10],
+    levels: ["Low", "OK", "Good"],
+    rows: [
+      { name: "Mood", ratings: [2, 3, 3, 2, 2, 1] },
+      { name: "Appetite", ratings: [2, 1, 1, 1, 2, 3] },
+      { name: "Sleep", ratings: [null, null, null, null, 2, 3] },
+    ],
+  },
   questions: [
     "Could the afternoon difference between Dose A and Dose B be worth discussing at our next visit?",
     "Does the link between shorter sleep and lower next-day scores change anything we should track?",

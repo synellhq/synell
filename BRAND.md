@@ -28,7 +28,7 @@ at true size, inside one app frame. Radius: sharp-to-soft (6-10px). At most one 
 - One line: ADHD treatment is guesswork. Synell gives it data.
 - How: 60-second check (reaction speed + consistency, working memory, impulse control), morning and
   afternoon; sleep + heart rate from Apple Watch or WHOOP (optional); one-tap dose log; after 2-3 weeks a
-  one-page Dose Report (when meds kick in and wear off, dose vs dose, how sleep changes it).
+  one-page Dose Report (focus by hours since dose, dose vs dose, mood, appetite and sleep).
 - For: teens and young adults with ADHD on (or starting) medication, and their parents.
 - Stage: pre-launch, interviewing families. Waitlist + 20-minute interview sign-up.
 - Guardrails (must appear plainly): Synell reports data, the prescriber decides. No diagnosis, no dosing
