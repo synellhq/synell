@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildUrgency, isValidInput, withWho, AGE_BANDS, STAGES, CADENCES } from '../../src/lib/urgency.ts';
+import { buildUrgency, isValidInput, withWho, AGE_BANDS, STAGES, CADENCES, STAGE_LABELS, AGE_LABELS, DEFAULT_INPUT } from '../../src/lib/urgency.ts';
 import { FACT_IDS } from '../../src/lib/facts.ts';
 
 const VISITS = { monthly: 6, quarterly: 3, unsure: 3 };
@@ -62,4 +62,23 @@ test('buildUrgency throws on invalid input and returns fresh arrays', () => {
   const a = buildUrgency(input);
   a.guesswork.visitWeeks.push(99);
   assert.equal(buildUrgency(input).guesswork.visitWeeks.length, 6);
+});
+
+test('STAGE_LABELS has exactly the STAGES keys with unique non-empty strings', () => {
+  assert.deepEqual(Object.keys(STAGE_LABELS).sort(), [...STAGES].sort());
+  const vals = Object.values(STAGE_LABELS);
+  for (const v of vals) assert.ok(typeof v === 'string' && v.length > 0);
+  assert.equal(new Set(vals).size, vals.length);
+});
+
+test('AGE_LABELS covers every age band', () => {
+  for (const age of [...AGE_BANDS.child, ...AGE_BANDS.me]) {
+    assert.ok(typeof AGE_LABELS[age] === 'string' && AGE_LABELS[age].length > 0);
+  }
+});
+
+test('DEFAULT_INPUT is valid and withWho resets age', () => {
+  assert.deepEqual(DEFAULT_INPUT, { who: 'child', age: '6-9', stage: 'starting', cadence: 'monthly' });
+  assert.equal(isValidInput(DEFAULT_INPUT), true);
+  assert.equal(withWho(DEFAULT_INPUT, 'me').age, '18-25');
 });

@@ -29,6 +29,27 @@ export const CADENCE_LABELS: Record<Cadence, string> = {
   unsure: "Not sure",
 };
 
+export const STAGE_LABELS: Record<Stage, string> = {
+  starting: "Just starting",
+  adjusting: "Adjusting the dose",
+  unsure: "Not sure yet",
+};
+
+export const AGE_LABELS: Record<Age, string> = {
+  "6-9": "6-9 years",
+  "10-12": "10-12 years",
+  "13-17": "13-17 years",
+  "18-25": "18-25 years",
+  "26+": "26 and over",
+};
+
+export const DEFAULT_INPUT: UrgencyInput = {
+  who: "child",
+  age: "6-9",
+  stage: "starting",
+  cadence: "monthly",
+};
+
 export const HORIZON_WEEKS = 26;
 export const HORIZON_DAYS = 182;
 export const HORIZON_WEEKDAYS = 130;
