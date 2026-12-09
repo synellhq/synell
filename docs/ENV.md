@@ -17,6 +17,7 @@ All variables are parsed by `src/lib/env-schema.ts`. Feature pairs must be both 
 | `RESEND_API_KEY` | unset | Email feature (pair with `EMAIL_FROM`). Resend API key. Secret. |
 | `EMAIL_FROM` | unset | Email feature (pair with `RESEND_API_KEY`). Sender address, e.g. `Synell <hello@example.com>`. |
 | `TRUST_PROXY` | `true` | When `true`, the first `x-forwarded-for` value is trusted as the client IP (only a salted hash is kept). Set `false` if the app is not behind a proxy that overwrites that header; then only `x-real-ip` is used. Accepts `true`/`false`/`1`/`0`. |
+| `ANALYTICS_SALT` | unset | Secret used for the daily HMAC salt of the analytics visitor hash. If unset, the events route falls back to `ADMIN_SESSION_SECRET`, then a per-process random value, and hashes then change on restart. Secret. |
 
 ## .env.example template
 
@@ -61,6 +62,9 @@ EMAIL_FROM=
 
 # Trust the first x-forwarded-for value as the client IP (set false if not behind a proxy that overwrites it)
 # TRUST_PROXY=true
+
+# Analytics: secret for the daily visitor-hash salt (falls back to ADMIN_SESSION_SECRET, then a per-process random value)
+ANALYTICS_SALT=
 ```
 
 ## Generating ADMIN_PASSWORD_HASH

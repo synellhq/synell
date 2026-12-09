@@ -19,6 +19,7 @@ export type Env = {
   RESEND_API_KEY: string | undefined;
   EMAIL_FROM: string | undefined;
   TRUST_PROXY: boolean;
+  ANALYTICS_SALT: string | undefined;
 };
 
 export type Features = { supabase: boolean; email: boolean; admin: boolean };
@@ -39,6 +40,7 @@ const KEYS = [
   "RESEND_API_KEY",
   "EMAIL_FROM",
   "TRUST_PROXY",
+  "ANALYTICS_SALT",
 ] as const;
 
 type Key = (typeof KEYS)[number];
@@ -255,6 +257,7 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
       RESEND_API_KEY: resendKey,
       EMAIL_FROM: emailFrom,
       TRUST_PROXY: trustProxy,
+      ANALYTICS_SALT: raw.ANALYTICS_SALT,
     },
     features: { supabase: supabaseOn, email: emailOn, admin: adminOn },
     warnings,
