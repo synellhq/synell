@@ -48,6 +48,68 @@ export class MemoryRateLimitStore implements RateLimitStore {
   }
 }
 
+export type SupabaseRpcClient = {
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
+};
+
+function toNonNegative(row: Record<string, unknown>, field: string): number {
+  if (!(field in row)) throw new Error(`rate_limit_hit: missing ${field}`);
+  const v = row[field];
+  if (typeof v !== "number" && typeof v !== "bigint" && typeof v !== "string") {
+    throw new Error(`rate_limit_hit: invalid ${field}`);
+  }
+  if (typeof v === "string" && v.trim() === "") throw new Error(`rate_limit_hit: invalid ${field}`);
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`rate_limit_hit: invalid ${field}`);
+  return n;
+}
+
+// Shared store backed by the Postgres RPC `rate_limit_hit`. Fails closed: any
+// RPC error, rejection or malformed row throws; it never returns allowed:true
+// on failure.
+export class SupabaseRateLimitStore implements RateLimitStore {
+  private readonly client: SupabaseRpcClient;
+
+  constructor(client: SupabaseRpcClient) {
+    if (typeof client?.rpc !== "function") {
+      throw new TypeError("SupabaseRateLimitStore requires a client with an rpc function");
+    }
+    this.client = client;
+  }
+
+  async hit(key: string, limit: number, windowMs: number, nowMs: number): Promise<HitResult> {
+    const { data, error } = await this.client.rpc("rate_limit_hit", {
+      p_key: key,
+      p_limit: limit,
+      p_window_ms: windowMs,
+      p_now_ms: nowMs,
+    });
+    if (error) throw new Error("rate_limit_hit failed");
+    if (data === null || data === undefined) throw new Error("rate_limit_hit: no data");
+    const row: unknown = Array.isArray(data) ? data[0] : data;
+    if (row === null || typeof row !== "object" || Array.isArray(row)) {
+      throw new Error("rate_limit_hit: invalid row");
+    }
+    const r = row as Record<string, unknown>;
+    if (typeof r.allowed !== "boolean") throw new Error("rate_limit_hit: invalid allowed");
+    const count = toNonNegative(r, "count");
+    const retryAfterMs = toNonNegative(r, "retry_after_ms");
+    return r.allowed ? { allowed: true, count, retryAfterMs: 0 } : { allowed: false, count, retryAfterMs };
+  }
+}
+
+// Pure selector; callers pass the result to setRateLimitStore.
+export function selectRateLimitStore(opts: {
+  features: { supabase: boolean };
+  client?: SupabaseRpcClient;
+}): RateLimitStore {
+  if (opts.features.supabase) {
+    if (!opts.client) throw new TypeError("selectRateLimitStore: supabase enabled but no client given");
+    return new SupabaseRateLimitStore(opts.client);
+  }
+  return new MemoryRateLimitStore();
+}
+
 let defaultStore: RateLimitStore = new MemoryRateLimitStore();
 
 export function setRateLimitStore(store: RateLimitStore): void {
