@@ -8,6 +8,8 @@ import { parseInterview, parseWaitlist } from "./validation";
 import type { AgeRange as AgeSlug } from "./validation";
 import type { AgeRange as AgeLabel } from "./interview-form";
 import type { Store } from "./store/types";
+import { sendConfirmation } from "./email";
+import type { EmailSender } from "./email";
 
 export type FormDeps = {
   store: Store;
@@ -17,6 +19,7 @@ export type FormDeps = {
   requestId?: string;
   now?: Date;
   log?: (...args: unknown[]) => void;
+  email?: { sender: EmailSender; cap: number };
 };
 
 const AGE_LABEL: Record<AgeSlug, AgeLabel> = {
@@ -50,6 +53,16 @@ function honeypotFilled(body: unknown): boolean {
   return !(typeof c === "string" && c.trim() === "");
 }
 
+// Fire-and-forget: never awaited, never throws, never changes the response.
+function confirm(kind: Preset, data: { name?: string; email: string }, deps: FormDeps): void {
+  if (!deps.email) return;
+  try {
+    void sendConfirmation(kind, data, { ...deps.email, now: deps.now, log: deps.log }).catch(() => {});
+  } catch {
+    // ignore: email must never fail a form response
+  }
+}
+
 const ok = (): Response => Response.json({ ok: true }, { status: 200 });
 
 function failure(route: Preset, err: unknown, deps: FormDeps): Response {
@@ -67,6 +80,7 @@ export async function handleWaitlist(req: Request, body: unknown, deps: FormDeps
     if (!parsed.ok) return Response.json({ error: "Invalid input", fieldErrors: parsed.fieldErrors }, { status: 400 });
     if (!consumeDaily("signup", deps.signupCap, deps.now)) return ok();
     await deps.store.addSignup({ email: parsed.data.email });
+    confirm("waitlist", { email: parsed.data.email }, deps);
     return ok();
   } catch (err) {
     return failure("waitlist", err, deps);
@@ -83,6 +97,7 @@ export async function handleInterview(req: Request, body: unknown, deps: FormDep
     if (!consumeDaily("signup", deps.signupCap, deps.now)) return ok();
     const { name, email, role, ageRange } = parsed.data;
     await deps.store.addInterview({ name, email, role, ageRange: AGE_LABEL[ageRange] });
+    confirm("interview", { name, email }, deps);
     return ok();
   } catch (err) {
     return failure("interview", err, deps);
