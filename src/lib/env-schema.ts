@@ -3,7 +3,7 @@
 // fixed wording so secret values never leak into logs.
 
 export type NodeEnv = "development" | "production" | "test";
-export type StorageDriver = "memory" | "file" | "supabase";
+export type StorageDriver = "memory" | "file" | "supabase" | "postgres";
 
 export type Env = {
   NODE_ENV: NodeEnv;
@@ -21,6 +21,7 @@ export type Env = {
   TRUST_PROXY: boolean;
   ANALYTICS_SALT: string | undefined;
   CONTACT_EMAIL: string | undefined;
+  DATABASE_URL: string | undefined;
 };
 
 export type Features = { supabase: boolean; email: boolean; admin: boolean };
@@ -43,12 +44,13 @@ const KEYS = [
   "TRUST_PROXY",
   "ANALYTICS_SALT",
   "CONTACT_EMAIL",
+  "DATABASE_URL",
 ] as const;
 
 type Key = (typeof KEYS)[number];
 
 const NODE_ENVS: readonly NodeEnv[] = ["development", "production", "test"];
-const STORAGE_DRIVERS: readonly StorageDriver[] = ["memory", "file", "supabase"];
+const STORAGE_DRIVERS: readonly StorageDriver[] = ["memory", "file", "supabase", "postgres"];
 const ADMIN_HASH_RE = /^scrypt\$[A-Za-z0-9+/=_-]+\$[A-Za-z0-9+/=_-]+$/;
 const CAP_RE = /^\d+$/;
 const MIN_SESSION_SECRET = 32;
@@ -59,6 +61,15 @@ function isHttpUrl(value: string): boolean {
   try {
     const u = new URL(value);
     return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isPostgresUrl(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "postgres:" || u.protocol === "postgresql:";
   } catch {
     return false;
   }
@@ -216,11 +227,23 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
     }
   }
 
+  // database
+  const dbUrl = raw.DATABASE_URL;
+  const dbValid = dbUrl !== undefined && isPostgresUrl(dbUrl);
+  if (dbUrl !== undefined && !dbValid) {
+    problem(
+      "DATABASE_URL",
+      "not a valid postgres:// or postgresql:// connection string",
+      "set it to your pooled Postgres connection string"
+    );
+  }
+
   // storage
   let storage: StorageDriver = "file";
   if (raw.STORAGE_DRIVER !== undefined) {
-    if ((STORAGE_DRIVERS as readonly string[]).includes(raw.STORAGE_DRIVER)) {
-      storage = raw.STORAGE_DRIVER as StorageDriver;
+    const driver = raw.STORAGE_DRIVER.toLowerCase();
+    if ((STORAGE_DRIVERS as readonly string[]).includes(driver)) {
+      storage = driver as StorageDriver;
       if (storage === "supabase" && !supaSet) {
         problem(
           "STORAGE_DRIVER",
@@ -228,15 +251,26 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
           "set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or choose memory or file"
         );
       }
+      if (storage === "postgres" && !dbValid) {
+        problem(
+          "STORAGE_DRIVER",
+          "set to postgres but DATABASE_URL is missing or invalid",
+          "set DATABASE_URL to a postgres:// connection string, or choose another driver"
+        );
+      }
     } else {
-      problem("STORAGE_DRIVER", "not a recognised value", "set it to memory, file or supabase");
+      problem("STORAGE_DRIVER", "not a recognised value", "set it to memory, file, supabase or postgres");
     }
   } else if (isProd) {
-    if (supaSet) {
+    if (dbValid) {
+      storage = "postgres";
+    } else if (supaSet) {
       storage = "supabase";
     } else {
-      warnings.push(
-        "STORAGE_DRIVER is unset in production without Supabase settings: falling back to file storage."
+      problem(
+        "STORAGE_DRIVER",
+        "no storage configured in production",
+        "set DATABASE_URL (or SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY), or set STORAGE_DRIVER explicitly"
       );
     }
   }
@@ -269,6 +303,7 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
       TRUST_PROXY: trustProxy,
       ANALYTICS_SALT: raw.ANALYTICS_SALT,
       CONTACT_EMAIL: contactEmail,
+      DATABASE_URL: dbValid ? dbUrl : undefined,
     },
     features: { supabase: supabaseOn, email: emailOn, admin: adminOn },
     warnings,

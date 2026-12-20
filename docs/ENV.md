@@ -6,7 +6,8 @@ All variables are parsed by `src/lib/env-schema.ts`. Feature pairs must be both 
 | --- | --- | --- |
 | `NODE_ENV` | `development` | Runtime mode: `development`, `production` or `test`. |
 | `SITE_URL` | `http://localhost:3000` | Public base URL of the site. Required in production. |
-| `STORAGE_DRIVER` | `file` | Storage backend: `memory`, `file` or `supabase`. In production it becomes `supabase` when Supabase is configured. |
+| `STORAGE_DRIVER` | `file` | Storage backend: `memory`, `file`, `supabase` or `postgres`. When unset in production it becomes `postgres` if `DATABASE_URL` is set, else `supabase` if Supabase is configured, else startup fails with an error. An explicit `memory` or `file` is still allowed in production. |
+| `DATABASE_URL` | unset | Postgres storage. Pooled Postgres connection string (`postgres://` or `postgresql://`). Required when `STORAGE_DRIVER=postgres`. Secret, server only, never logged. |
 | `EMAIL_DAILY_CAP` | `80` | Max emails sent per day. |
 | `SIGNUP_DAILY_CAP` | `2000` | Max sign-ups accepted per day. |
 | `EVENTS_DAILY_CAP` | `20000` | Max analytics events stored per day. |
@@ -31,8 +32,11 @@ Copy this block to `.env.example` (committed, no real values) and to `.env.local
 # Public base URL of the site (required in production)
 # SITE_URL=http://localhost:3000
 
-# Storage backend: memory, file or supabase
+# Storage backend: memory, file, supabase or postgres
 # STORAGE_DRIVER=file
+
+# Postgres: pooled connection string (postgres:// or postgresql://), server only
+DATABASE_URL=
 
 # Max emails sent per day
 # EMAIL_DAILY_CAP=80
