@@ -10,7 +10,13 @@ import { consumeDaily as realConsumeDaily } from "./caps";
 import type { CapKind } from "./caps";
 import { clientIpHash } from "./client-ip";
 import { RATE_LIMITS, TOO_MANY_REQUESTS, rateLimit as realRateLimit } from "./rate-limit";
+import { SITE_ROUTES } from "./site";
 import type { EventName, EventSummary, NewEvent, Store } from "./store/types";
+
+/** Raw events older than this are rolled into hash-free daily totals and deleted. */
+export const ANALYTICS_RAW_RETENTION_DAYS = 60;
+
+const PUBLIC_PATHS: ReadonlySet<string> = new Set(SITE_ROUTES.map((r) => r.path));
 
 export const EVENT_TYPES: readonly EventName[] = Object.freeze([
   "pageview",
@@ -56,7 +62,8 @@ function safePathname(path: unknown): string | null {
     return null;
   }
   if (url.origin !== new URL(PATH_BASE).origin) return null;
-  return url.pathname;
+  // Only public pages are tracked.
+  return PUBLIC_PATHS.has(url.pathname) ? url.pathname : null;
 }
 
 export function parseEventPayload(input: unknown): ParseEventResult {
@@ -145,7 +152,7 @@ type RateLimitFn = (
 ) => Promise<{ ok: boolean; remaining: number; retryAfter: number }>;
 
 export type EventDeps = {
-  store: Pick<Store, "addEvent">;
+  store: Pick<Store, "addEvent"> & Partial<Pick<Store, "pruneEvents">>;
   eventsCap: number;
   trustProxy: boolean;
   salt?: string;
@@ -168,6 +175,28 @@ function pickRawIp(headers: Headers, trustProxy: boolean): string | null {
 }
 
 const noContent = (): Response => new Response(null, { status: 204 });
+
+// UTC day of the last prune started by this process; reset when a prune fails.
+let lastPruneDay: string | null = null;
+
+// Fire-and-forget: at most one prune per UTC day per process, never awaited.
+function maybePrune(deps: EventDeps, now: Date): void {
+  const store = deps.store;
+  if (typeof store.pruneEvents !== "function") return;
+  const day = now.toISOString().slice(0, 10);
+  if (lastPruneDay === day) return;
+  lastPruneDay = day;
+  const fail = () => {
+    if (lastPruneDay === day) lastPruneDay = null;
+    (deps.log ?? console.error)("event_prune_error");
+  };
+  try {
+    const cutoff = new Date(now.getTime() - ANALYTICS_RAW_RETENTION_DAYS * 86_400_000);
+    Promise.resolve(store.pruneEvents(cutoff)).catch(fail);
+  } catch {
+    fail();
+  }
+}
 
 export async function handleEvent(req: Request, body: unknown, deps: EventDeps): Promise<Response> {
   try {
@@ -208,6 +237,7 @@ export async function handleEvent(req: Request, body: unknown, deps: EventDeps):
     };
     if (label !== undefined) event.label = label;
     await deps.store.addEvent(event);
+    maybePrune(deps, now);
     return noContent();
   } catch {
     (deps.log ?? console.error)("event_error");

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type {
   AnalyticsEvent,
+  EventRollup,
   EventSummary,
   InterviewRequest,
   InterviewStatus,
@@ -87,6 +88,13 @@ export function createFileStore(opts?: { dir?: string; now?: () => Date }): Stor
     await appendFile(pathOf(name), JSON.stringify(rec) + "\n");
   }
 
+  async function rewrite(name: string, recs: unknown[]): Promise<void> {
+    const target = pathOf(name);
+    const tmp = `${target}.${randomUUID()}.tmp`;
+    await writeFile(tmp, recs.map((r) => JSON.stringify(r) + "\n").join(""));
+    await rename(tmp, target);
+  }
+
   let tail: Promise<unknown> = Promise.resolve();
   function enqueue<T>(fn: () => Promise<T>): Promise<T> {
     const run = tail.then(fn, fn);
@@ -155,6 +163,7 @@ export function createFileStore(opts?: { dir?: string; now?: () => Date }): Stor
     },
     async eventSummary({ days }: { days: number }): Promise<EventSummary> {
       const events = await readAll<AnalyticsEvent>("events");
+      const rollups = await readAll<EventRollup>("rollups");
       const n = Math.max(0, Math.floor(days));
       const today = now().toISOString().slice(0, 10);
       const todayMs = Date.parse(today + "T00:00:00Z");
@@ -184,6 +193,18 @@ export function createFileStore(opts?: { dir?: string; now?: () => Date }): Stor
         else if (e.type === "interactive_completed") interactiveCompleted++;
         if (e.visitorHash) visitors.add(e.visitorHash);
       }
+      // Rollups add to every count except uniqueVisitors, which stays raw-only.
+      for (const r of rollups) {
+        const at = index.get(String(r.day));
+        const count = Number(r.count);
+        if (at === undefined || !Number.isFinite(count) || count <= 0) continue;
+        byDay[at].count += count;
+        total += count;
+        paths.set(r.path, (paths.get(r.path) ?? 0) + count);
+        if (r.type === "cta_click") ctas.set("(none)", (ctas.get("(none)") ?? 0) + count);
+        else if (r.type === "waitlist_submitted") waitlistSubmitted += count;
+        else if (r.type === "interactive_completed") interactiveCompleted += count;
+      }
       const byPath = [...paths.entries()]
         .map(([path, count]) => ({ path, count }))
         .sort((a, b) => b.count - a.count || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -212,6 +233,49 @@ export function createFileStore(opts?: { dir?: string; now?: () => Date }): Stor
         await writeFile(tmp, all.map((r) => JSON.stringify(r) + "\n").join(""));
         await rename(tmp, target);
         return { ...rec };
+      });
+    },
+    pruneEvents(cutoff: Date) {
+      return enqueue(async () => {
+        const cut = cutoff.getTime();
+        const all = await readAll<AnalyticsEvent>("events");
+        const kept: AnalyticsEvent[] = [];
+        const added = new Map<string, EventRollup>();
+        let pruned = 0;
+        for (const e of all) {
+          const at = Date.parse(String(e.createdAt));
+          if (!(at < cut)) {
+            kept.push(e);
+            continue;
+          }
+          pruned++;
+          const day = new Date(at).toISOString().slice(0, 10);
+          const key = `${day}|${e.type}|${e.path}`;
+          const row = added.get(key);
+          if (row) row.count++;
+          else added.set(key, { day, type: e.type, path: e.path, count: 1 });
+        }
+        if (pruned === 0) return { pruned: 0 };
+
+        // Merge into existing rollup rows, adding counts, never overwriting.
+        const merged = new Map<string, EventRollup>();
+        for (const r of await readAll<EventRollup>("rollups")) {
+          const key = `${r.day}|${r.type}|${r.path}`;
+          const prev = merged.get(key);
+          if (prev) prev.count += Number(r.count) || 0;
+          else merged.set(key, { day: r.day, type: r.type, path: r.path, count: Number(r.count) || 0 });
+        }
+        for (const [key, r] of added) {
+          const prev = merged.get(key);
+          if (prev) prev.count += r.count;
+          else merged.set(key, r);
+        }
+
+        // Rollups first: a crash between the two writes can only double-count, never lose data.
+        await mkdir(dir, { recursive: true });
+        await rewrite("rollups", [...merged.values()]);
+        await rewrite("events", kept);
+        return { pruned };
       });
     },
   };

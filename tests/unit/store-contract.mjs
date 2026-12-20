@@ -84,4 +84,81 @@ export function runStoreContract(label, makeStore) {
     assert.equal(sum.waitlistSubmitted, 1);
     assert.equal(sum.interactiveCompleted, 1);
   });
+
+  // The Supabase pruneEvents is a documented no-op until Postgres retention lands.
+  if (/supabase/i.test(label)) return;
+
+  const DAY = 86_400_000;
+  const NOW = Date.parse("2026-06-30T12:00:00Z");
+  const OLD = "c".repeat(64);
+  const KEEP = "d".repeat(64);
+  const cutoff = () => new Date(NOW - 60 * DAY);
+  const oldDay = new Date(NOW - 61 * DAY).toISOString().slice(0, 10);
+
+  async function seedRetention(store, c) {
+    c.set(NOW - 61 * DAY);
+    await store.addEvent({ type: "pageview", path: "/", visitorHash: OLD });
+    await store.addEvent({ type: "cta_click", path: "/", label: "hero", visitorHash: OLD });
+    await store.addEvent({ type: "waitlist_submitted", path: "/about", visitorHash: OLD });
+    c.set(NOW - 59 * DAY);
+    await store.addEvent({ type: "pageview", path: "/sources", visitorHash: KEEP });
+    c.set(NOW);
+  }
+
+  test(`${label}: pruneEvents rolls up 61-day-old events and keeps the 59-day-old one`, async () => {
+    const c = clock(NOW);
+    const store = await makeStore({ now: c.now });
+    await seedRetention(store, c);
+    const before = await store.eventSummary({ days: 90 });
+    assert.equal(before.total, 4);
+
+    const res = await store.pruneEvents(cutoff());
+    assert.deepEqual(res, { pruned: 3 });
+    assert.equal(await store.countEvents(), 1);
+    const left = (await store.listEvents({ limit: 10 })).items;
+    assert.deepEqual(left.map((e) => [e.path, e.visitorHash]), [["/sources", KEEP]]);
+
+    const after = await store.eventSummary({ days: 90 });
+    assert.equal(after.total, before.total);
+    assert.deepEqual(after.byDay, before.byDay);
+    assert.deepEqual(after.byPath, before.byPath);
+    assert.equal(after.waitlistSubmitted, 1);
+    assert.deepEqual(after.ctaClicks, [{ label: "(none)", count: 1 }], "rolled-up clicks count under (none)");
+    assert.equal(after.uniqueVisitors, 1, "uniqueVisitors is raw-only");
+    assert.equal(after.byDay.find((d) => d.day === oldDay)?.count, 3);
+  });
+
+  test(`${label}: pruneEvents keeps an event exactly at the cutoff`, async () => {
+    const c = clock(NOW - 60 * DAY);
+    const store = await makeStore({ now: c.now });
+    await store.addEvent({ type: "pageview", path: "/", visitorHash: KEEP });
+    c.set(NOW);
+    assert.deepEqual(await store.pruneEvents(cutoff()), { pruned: 0 });
+    assert.equal(await store.countEvents(), 1);
+  });
+
+  test(`${label}: a second pruneEvents is a no-op`, async () => {
+    const c = clock(NOW);
+    const store = await makeStore({ now: c.now });
+    await seedRetention(store, c);
+    await store.pruneEvents(cutoff());
+    const once = await store.eventSummary({ days: 90 });
+    assert.deepEqual(await store.pruneEvents(cutoff()), { pruned: 0 });
+    assert.deepEqual(await store.eventSummary({ days: 90 }), once);
+  });
+
+  test(`${label}: a later prune adds to an existing rollup`, async () => {
+    const c = clock(NOW);
+    const store = await makeStore({ now: c.now });
+    await seedRetention(store, c);
+    await store.pruneEvents(cutoff());
+    c.set(NOW - 61 * DAY);
+    await store.addEvent({ type: "pageview", path: "/", visitorHash: OLD });
+    c.set(NOW);
+    assert.deepEqual(await store.pruneEvents(cutoff()), { pruned: 1 });
+    const sum = await store.eventSummary({ days: 90 });
+    assert.equal(sum.byDay.find((d) => d.day === oldDay)?.count, 4);
+    assert.equal(sum.byPath.find((p) => p.path === "/")?.count, 3);
+    assert.equal(sum.total, 5);
+  });
 }

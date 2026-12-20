@@ -1,5 +1,6 @@
 import type {
   AnalyticsEvent,
+  EventRollup,
   EventSummary,
   InterviewRequest,
   InterviewStatus,
@@ -59,7 +60,9 @@ export function createMemoryStore(opts?: { now?: () => Date }): Store {
   const now = opts?.now ?? (() => new Date());
   const signups: WaitlistSignup[] = [];
   const interviews: InterviewRequest[] = [];
-  const events: AnalyticsEvent[] = [];
+  let events: AnalyticsEvent[] = [];
+  // Hash-free daily totals of pruned events, keyed `${day}|${type}|${path}`.
+  const rollups = new Map<string, EventRollup>();
 
   return {
     async addSignup(input: NewSignup) {
@@ -148,6 +151,17 @@ export function createMemoryStore(opts?: { now?: () => Date }): Store {
         else if (e.type === "interactive_completed") interactiveCompleted++;
         if (e.visitorHash) visitors.add(e.visitorHash);
       }
+      // Rollups add to every count except uniqueVisitors, which stays raw-only.
+      for (const r of rollups.values()) {
+        const at = index.get(r.day);
+        if (at === undefined) continue;
+        byDay[at].count += r.count;
+        total += r.count;
+        paths.set(r.path, (paths.get(r.path) ?? 0) + r.count);
+        if (r.type === "cta_click") ctas.set("(none)", (ctas.get("(none)") ?? 0) + r.count);
+        else if (r.type === "waitlist_submitted") waitlistSubmitted += r.count;
+        else if (r.type === "interactive_completed") interactiveCompleted += r.count;
+      }
       const byPath = [...paths.entries()]
         .map(([path, count]) => ({ path, count }))
         .sort((a, b) => b.count - a.count || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -170,6 +184,25 @@ export function createMemoryStore(opts?: { now?: () => Date }): Store {
       if (!rec) return null;
       rec.status = status;
       return { ...rec };
+    },
+    async pruneEvents(cutoff: Date) {
+      const cut = cutoff.getTime();
+      const kept: AnalyticsEvent[] = [];
+      let pruned = 0;
+      for (const e of events) {
+        if (!(Date.parse(e.createdAt) < cut)) {
+          kept.push(e);
+          continue;
+        }
+        pruned++;
+        const day = new Date(Date.parse(e.createdAt)).toISOString().slice(0, 10);
+        const key = `${day}|${e.type}|${e.path}`;
+        const row = rollups.get(key);
+        if (row) row.count++;
+        else rollups.set(key, { day, type: e.type, path: e.path, count: 1 });
+      }
+      events = kept;
+      return { pruned };
     },
   };
 }

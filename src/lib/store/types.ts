@@ -74,6 +74,14 @@ export interface EventSummary {
   interactiveCompleted: number;
 }
 
+/** Hash-free daily total of pruned raw events for one type+path. */
+export interface EventRollup {
+  day: string;
+  type: EventName;
+  path: string;
+  count: number;
+}
+
 export interface Store {
   addSignup(input: NewSignup): Promise<{ created: boolean; signup: WaitlistSignup }>;
   addInterview(input: NewInterview): Promise<InterviewRequest>;
@@ -86,4 +94,6 @@ export interface Store {
   countEvents(): Promise<number>;
   eventSummary(opts: { days: number }): Promise<EventSummary>;
   updateInterviewStatus(id: string, status: InterviewStatus): Promise<InterviewRequest | null>;
+  /** Rolls raw events older than cutoff into daily totals, then deletes them. */
+  pruneEvents(cutoff: Date): Promise<{ pruned: number }>;
 }

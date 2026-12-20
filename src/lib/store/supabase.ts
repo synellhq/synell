@@ -301,5 +301,9 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
       const first = rows(res.data)[0];
       return first ? toInterview(first) : null;
     },
+    // No-op for now: Postgres retention lands with the Postgres store.
+    async pruneEvents() {
+      return { pruned: 0 };
+    },
   };
 }
