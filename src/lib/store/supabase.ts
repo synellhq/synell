@@ -36,6 +36,7 @@ export type SupabaseQueryBuilder = PromiseLike<SupabaseQueryResult> & {
 
 export type SupabaseQueryClient = {
   from(table: string): SupabaseQueryBuilder;
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<SupabaseQueryResult>;
 };
 
 type Row = Record<string, unknown>;
@@ -43,10 +44,13 @@ type Row = Record<string, unknown>;
 const SIGNUPS = "waitlist_signups";
 const INTERVIEWS = "interview_requests";
 const EVENTS = "analytics_events";
+const ROLLUPS = "analytics_rollups";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 const DAY_MS = 86_400_000;
+/** PostgREST default max-rows per response. */
+const PAGE_SIZE = 1000;
 
 function check(op: string, res: SupabaseQueryResult): SupabaseQueryResult {
   if (res.error) {
@@ -57,6 +61,32 @@ function check(op: string, res: SupabaseQueryResult): SupabaseQueryResult {
 
 function rows(data: unknown): Row[] {
   return Array.isArray(data) ? (data as Row[]) : [];
+}
+
+/** Postgres "undefined table" and PostgREST "table not in schema cache". */
+const MISSING_TABLE = new Set(["42P01", "PGRST205"]);
+
+/**
+ * Reads every matching row, one stable-ordered page of PAGE_SIZE at a time.
+ * With allowMissing, a missing table (migration not applied yet) reads as empty;
+ * every other error still rejects.
+ */
+async function readAll(
+  op: string,
+  build: () => SupabaseQueryBuilder,
+  order: string[],
+  allowMissing = false
+): Promise<Row[]> {
+  const out: Row[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let q = build();
+    for (const col of order) q = q.order(col, { ascending: true });
+    const res = await q.range(from, from + PAGE_SIZE - 1);
+    if (allowMissing && res.error?.code && MISSING_TABLE.has(res.error.code)) return out;
+    const page = rows(check(op, res).data);
+    out.push(...page);
+    if (page.length < PAGE_SIZE) return out;
+  }
 }
 
 function toSignup(r: Row): WaitlistSignup {
@@ -248,12 +278,16 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
       }
       const windowStart = new Date(todayMs - Math.max(0, n - 1) * DAY_MS).toISOString();
       const client = await db();
-      const res = check(
+      const events = await readAll(
         "event summary",
-        await client
-          .from(EVENTS)
-          .select("created_at, path, name, label, visitor_hash")
-          .gte("created_at", windowStart)
+        () => client.from(EVENTS).select("created_at, path, name, label, visitor_hash").gte("created_at", windowStart),
+        ["created_at", "id"]
+      );
+      const rollups = await readAll(
+        "event rollups",
+        () => client.from(ROLLUPS).select("day, name, path, label, count").gte("day", windowStart.slice(0, 10)),
+        ["day", "name", "path", "label"],
+        true
       );
       const paths = new Map<string, number>();
       const ctas = new Map<string, number>();
@@ -261,7 +295,7 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
       let total = 0;
       let waitlistSubmitted = 0;
       let interactiveCompleted = 0;
-      for (const e of rows(res.data)) {
+      for (const e of events) {
         const at = index.get(String(e.created_at).slice(0, 10));
         if (at === undefined) continue;
         byDay[at].count++;
@@ -274,6 +308,22 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
         } else if (e.name === "waitlist_submitted") waitlistSubmitted++;
         else if (e.name === "interactive_completed") interactiveCompleted++;
         if (typeof e.visitor_hash === "string" && e.visitor_hash) visitors.add(e.visitor_hash);
+      }
+      // Rolled-up days add to every count except uniqueVisitors (rollups keep no visitor identity).
+      for (const r of rollups) {
+        const at = index.get(String(r.day).slice(0, 10));
+        if (at === undefined) continue;
+        const c = Number(r.count);
+        if (!Number.isFinite(c) || c <= 0) continue;
+        byDay[at].count += c;
+        total += c;
+        const path = String(r.path);
+        paths.set(path, (paths.get(path) ?? 0) + c);
+        if (r.name === "cta_click") {
+          const label = typeof r.label === "string" && r.label ? r.label : "(none)";
+          ctas.set(label, (ctas.get(label) ?? 0) + c);
+        } else if (r.name === "waitlist_submitted") waitlistSubmitted += c;
+        else if (r.name === "interactive_completed") interactiveCompleted += c;
       }
       const byPath = [...paths.entries()]
         .map(([path, count]) => ({ path, count }))
@@ -301,9 +351,15 @@ export function createSupabaseStore(opts?: { client?: SupabaseQueryClient; now?:
       const first = rows(res.data)[0];
       return first ? toInterview(first) : null;
     },
-    // No-op for now: Postgres retention lands with the Postgres store.
-    async pruneEvents() {
-      return { pruned: 0 };
+    async pruneEvents(cutoff: Date) {
+      const client = await db();
+      const res = check(
+        "prune events",
+        await client.rpc("prune_analytics_events", { p_cutoff: cutoff.toISOString() })
+      );
+      const pruned = res.data === null || res.data === undefined ? NaN : Number(res.data);
+      if (!Number.isInteger(pruned) || pruned < 0) throw new Error("supabase prune events returned an invalid count");
+      return { pruned };
     },
   };
 }

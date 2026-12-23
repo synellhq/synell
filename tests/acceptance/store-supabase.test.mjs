@@ -347,7 +347,7 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 }
 
-test("supabase.ts: server-only first, env via env.ts, builder only (no rpc, no SQL), no static SDK import", () => {
+test("supabase.ts: server-only first, env via env.ts, builder only (rpc only for prune_analytics_events, no SQL), no static SDK import", () => {
   assert.ok(existsSync(SUPA_TS), "src/lib/store/supabase.ts should exist");
   const src = stripComments(readFileSync(SUPA_TS, "utf8"));
   const first = src.match(/^\s*import\b[^\n]*/m);
@@ -355,7 +355,9 @@ test("supabase.ts: server-only first, env via env.ts, builder only (no rpc, no S
   assert.match(first[0], /^\s*import\s+["']server-only["']/, "first import is server-only");
   assert.match(src, /from\s+["']\.\.\/env(?:\.ts)?["']/, "reads config via ../env");
   assert.doesNotMatch(src, /process\.env/, "no direct process.env access");
-  assert.doesNotMatch(src, /\.rpc\s*\(/, "no rpc");
+  for (const m of src.matchAll(/\.rpc\s*\([^,)]*/g)) {
+    assert.match(m[0], /^\.rpc\s*\(\s*"prune_analytics_events"$/, "the only rpc is prune_analytics_events");
+  }
   assert.doesNotMatch(src, /\.upsert\s*\(/, "no upsert");
   assert.doesNotMatch(src, /\b(SELECT\s+[\w*,\s]+\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i, "no raw SQL");
   assert.doesNotMatch(src, /^\s*import\b[^;]*from\s*["']@supabase\/supabase-js["']/m, "no static (or type) import of the uninstalled SDK");
