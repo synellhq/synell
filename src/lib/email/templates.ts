@@ -1,26 +1,35 @@
 // Plain-text and minimal inline-styled HTML for confirmation emails.
 // Only BRAND.md colours. Every interpolated value goes through escapeHtml.
+// Subjects and preheaders live in src/content/email.ts and never include user input.
 import { escapeHtml } from "../validation";
+import { EMAIL_COPY } from "../../content/email";
 
-export type ConfirmationKind = "waitlist" | "interview";
+export const CONFIRMATION_KINDS = ["waitlist", "interview"] as const;
+
+export type ConfirmationKind = (typeof CONFIRMATION_KINDS)[number];
 
 export type ConfirmationData = { name?: string; email: string };
 
-export type ConfirmationEmail = { subject: string; text: string; html: string };
+export type ConfirmationEmail = { subject: string; preheader: string; text: string; html: string };
 
 const INK = "#16181D";
 const MUTED = "#6B6F76";
 const SURFACE = "#F7F7F5";
 const CARD = "#FFFFFF";
 
+// Invisible filler after the preheader so inbox previews don't pull in body text.
+// Hex entity (&#x34F;) on purpose: a decimal "&#847;" reads like a hex colour to the brand-colour check.
+const PREHEADER_PAD = "&#x34F;&zwnj;&nbsp;".repeat(40);
+
 const FOOTER_REMOVE = "Reply 'remove' and we delete your details.";
 
-type Copy = { subject: string; paragraphs: string[]; reason: string };
+type Copy = { subject: string; preheader: string; paragraphs: string[]; reason: string };
 
 function copyFor(kind: ConfirmationKind): Copy {
   if (kind === "interview") {
     return {
-      subject: "Thanks for offering a 20-minute interview",
+      subject: EMAIL_COPY.interview.subject,
+      preheader: EMAIL_COPY.interview.preheader,
       paragraphs: [
         "Thanks for offering to talk with us. We'll reply to this email to pick a time that suits you.",
         "Please don't send health details by email.",
@@ -29,7 +38,8 @@ function copyFor(kind: ConfirmationKind): Copy {
     };
   }
   return {
-    subject: "You're on the Synell waitlist",
+    subject: EMAIL_COPY.waitlist.subject,
+    preheader: EMAIL_COPY.waitlist.preheader,
     paragraphs: ["Thanks for joining. We'll email you once when Synell opens."],
     reason: "You're getting this because you joined the Synell waitlist.",
   };
@@ -56,6 +66,7 @@ export function confirmationEmail(kind: ConfirmationKind, data: ConfirmationData
 
   const html =
     `<!doctype html><html><body style="margin:0;padding:24px;background:${SURFACE};font-family:system-ui,-apple-system,'Segoe UI',sans-serif">` +
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escapeHtml(c.preheader)}${PREHEADER_PAD}</div>` +
     `<div style="max-width:560px;margin:0 auto;padding:24px;background:${CARD};color:${INK}">` +
     p(greeting, INK, 16) +
     c.paragraphs.map((s) => p(s, INK, 16)).join("") +
@@ -65,5 +76,5 @@ export function confirmationEmail(kind: ConfirmationKind, data: ConfirmationData
     p(FOOTER_REMOVE, MUTED, 13) +
     `</div></body></html>`;
 
-  return { subject: c.subject, text, html };
+  return { subject: c.subject, preheader: c.preheader, text, html };
 }
