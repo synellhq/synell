@@ -34,3 +34,33 @@ test("fingerprinted line still holds the fake fixture and gitleaks config is not
   assert.doesNotMatch(toml, /LEAKME|tests\/acceptance|regexes\s*=|commits\s*=/, ".gitleaks.toml must not gain fixture allowlists");
   ignoreText();
 });
+
+test(".gitleaksignore warns that a history rewrite invalidates the fingerprint", () => {
+  const comments = ignoreText()
+    .split(/\r?\n/)
+    .filter((l) => l.trim().startsWith("#"))
+    .join("\n");
+  assert.match(
+    comments,
+    /rewrit|rebas|squash/i,
+    "a # comment must say the entry stops matching if history is rewritten, rebased or squashed"
+  );
+});
+
+test(".gitleaksignore has no CRLF or trailing whitespace", () => {
+  const text = ignoreText();
+  assert.doesNotMatch(text, /\r/, "no CRLF line endings");
+  for (const line of text.split("\n")) {
+    assert.doesNotMatch(line, /[ \t]+$/, `no trailing whitespace: ${JSON.stringify(line)}`);
+  }
+});
+
+test(".gitleaksignore entries have no wildcards and are full commit:file:rule:line fingerprints", () => {
+  const entries = ignoreText()
+    .split("\n")
+    .filter((l) => l.trim() !== "" && !l.trim().startsWith("#"));
+  for (const e of entries) {
+    assert.doesNotMatch(e, /[*?\[\]]/, "no wildcard or glob characters");
+    assert.match(e, /^[0-9a-f]{40}:[^:\s]+:[a-z0-9-]+:\d+$/, "full commit:file:rule:line fingerprint, not path-only");
+  }
+});
