@@ -58,12 +58,12 @@ jobs:
           GITLEAKS_VERSION=8.21.2
           tmp="$(mktemp -d)"
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
-          curl -fsSL -o "$tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "$base/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -fsSL -o "$tmp/checksums.txt" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          curl -fsSL --retry 3 -o "$tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "$base/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL --retry 3 -o "$tmp/checksums.txt" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           (cd "$tmp" && grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz$" checksums.txt | sha256sum --check --strict -)
           tar -xzf "$tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -C "$tmp" gitleaks
           export PATH="$tmp:$PATH"
-          gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1
+          gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
 
       - name: npm audit
         run: npm audit --audit-level=high

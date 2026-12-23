@@ -57,7 +57,7 @@ test("ci.yml permissions are least-privilege: only contents and pull-requests, r
 
 test("gitleaks CLI step still gates CI", () => {
   const ci = lines().join("\n");
-  assert.match(ci, /gitleaks detect[^\n]*--config[= ]\.gitleaks\.toml/);
+  assert.match(ci, /gitleaks (detect|git)[^\n]*--config[= ]\.gitleaks\.toml/);
   assert.doesNotMatch(ci, /gitleaks-action/);
   assert.doesNotMatch(ci, /continue-on-error/);
   assert.match(ci, /fetch-depth:\s*0\b/);
