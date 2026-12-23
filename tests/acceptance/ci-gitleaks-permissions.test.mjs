@@ -55,11 +55,10 @@ test("ci.yml permissions are least-privilege: only contents and pull-requests, r
   }
 });
 
-test("gitleaks step is unchanged and still gates CI", () => {
+test("gitleaks CLI step still gates CI", () => {
   const ci = lines().join("\n");
-  assert.match(ci, /uses:\s*gitleaks\/gitleaks-action@v2/);
-  assert.match(ci, /GITHUB_TOKEN:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}/);
-  assert.match(ci, /GITLEAKS_CONFIG:\s*\.gitleaks\.toml/);
+  assert.match(ci, /gitleaks detect[^\n]*--config[= ]\.gitleaks\.toml/);
+  assert.doesNotMatch(ci, /gitleaks-action/);
   assert.doesNotMatch(ci, /continue-on-error/);
   assert.match(ci, /fetch-depth:\s*0\b/);
 });
