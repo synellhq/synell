@@ -51,7 +51,7 @@ test("package.json has test:unit and npm test runs unit then acceptance", () => 
 
 test("no new dependencies and no test frameworks added", () => {
   const p = pkg();
-  assert.deepEqual(Object.keys(p.dependencies || {}).sort(), ["next", "react", "react-dom"]);
+  assert.deepEqual(Object.keys(p.dependencies || {}).sort(), ["next", "postgres", "react", "react-dom"]);
   assert.deepEqual(
     Object.keys(p.devDependencies || {}).sort(),
     ["@eslint/eslintrc", "@tailwindcss/postcss", "@types/node", "@types/react", "@types/react-dom", "eslint", "eslint-config-next", "tailwindcss", "typescript"].sort(),

@@ -5,14 +5,17 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const MIGRATION = join(ROOT, 'supabase/migrations/20261209000000_init.sql');
+const MIGRATION = join(ROOT, 'db/migrations/0001_init.sql');
+const SUPA_INIT = join(ROOT, 'supabase/migrations/20261209000000_init.sql');
+const SUPA_RLS = join(ROOT, 'supabase/migrations/20261209000001_supabase_rls.sql');
+const SUPA_CAPS = join(ROOT, 'supabase/migrations/20261223000000_daily_caps.sql');
 const DOC = join(ROOT, 'docs/DATABASE.md');
-const TABLES = ['waitlist_signups', 'interview_requests', 'analytics_events', 'rate_limits'];
+const TABLES = ['waitlist_signups', 'interview_requests', 'analytics_events', 'rate_limits', 'daily_caps'];
 const Q = String.raw`(?:"?public"?\.)?"?`;
 
-function raw() {
-  assert.ok(existsSync(MIGRATION), 'supabase/migrations/20261209000000_init.sql exists');
-  return readFileSync(MIGRATION, 'utf8');
+function raw(file = MIGRATION) {
+  assert.ok(existsSync(file), `${file} exists`);
+  return readFileSync(file, 'utf8');
 }
 
 function stripComments(s) {
@@ -20,8 +23,18 @@ function stripComments(s) {
 }
 
 // Lowercased, comment-free, whitespace-collapsed SQL.
-function sql() {
-  return stripComments(raw()).toLowerCase().replace(/\s+/g, ' ');
+function sql(file = MIGRATION) {
+  return stripComments(raw(file)).toLowerCase().replace(/\s+/g, ' ');
+}
+
+// Supabase hardening: the RLS file for the original objects plus the daily_caps migration.
+function supaHardening() {
+  return `${sql(SUPA_RLS)} ${sql(SUPA_CAPS)}`;
+}
+
+// Tables come from the Supabase migrations, not the plain db file.
+function supaTables() {
+  return [...createdTables(sql(SUPA_INIT)), ...createdTables(sql(SUPA_CAPS))];
 }
 
 function withoutBodies(s) {
@@ -68,16 +81,16 @@ function splitCols(list) {
   return list.split(',').map((p) => p.trim().replace(/"/g, '').split(/\s+/));
 }
 
-test('migration creates the four tables', () => {
+test('migration creates the five tables', () => {
   const s = sql();
   const tables = createdTables(s);
   for (const t of TABLES) assert.ok(tables.includes(t), `creates table ${t}`);
 });
 
 test('every created table enables AND forces row level security', () => {
-  const s = sql();
-  const tables = createdTables(s);
-  assert.ok(tables.length >= 4, 'at least four tables');
+  const s = supaHardening();
+  const tables = supaTables();
+  assert.ok(tables.length >= 5, 'at least five tables');
   for (const t of tables) {
     const base = String.raw`alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?` + Q + t + String.raw`"?\s+`;
     assert.match(s, new RegExp(base + String.raw`enable\s+row\s+level\s+security`), `${t}: enable row level security`);
@@ -86,7 +99,7 @@ test('every created table enables AND forces row level security', () => {
 });
 
 test('no policies and no grants to anon, authenticated or public', () => {
-  const s = sql();
+  const s = supaHardening();
   assert.doesNotMatch(s, /create\s+policy/, 'no policies at all (deny-all)');
   for (const st of statements(s)) {
     if (!/^grant\b/.test(st)) continue;
@@ -97,10 +110,9 @@ test('no policies and no grants to anon, authenticated or public', () => {
 });
 
 test('every function revokes execute from public, anon and authenticated and grants service_role', () => {
-  const s = sql();
-  const fns = createdFunctions(s);
+  const fns = createdFunctions(sql(SUPA_INIT));
   assert.ok(fns.includes('rate_limit_hit'), 'defines rate_limit_hit');
-  const stmts = statements(s);
+  const stmts = statements(sql(SUPA_RLS));
   for (const fn of fns) {
     const revoked = new Set();
     for (const st of stmts) {
@@ -139,8 +151,10 @@ test('rate_limit_hit matches the SupabaseRateLimitStore RPC contract', () => {
   assert.equal(out.allowed, 'boolean');
   assert.match(out.count ?? '', /^(int|integer|int4|bigint|int8)$/);
   assert.match(out.retry_after_ms ?? '', /^(bigint|int8)$/);
-  assert.match(st, /security\s+definer/);
-  assert.match(st, /set\s+search_path\s*(?:=|to)\s*'?"?public\b/);
+  const alter = statements(sql(SUPA_RLS)).find((x) => /^alter\s+function\s+(?:public\.)?rate_limit_hit\b/.test(x));
+  assert.ok(alter, 'RLS file alters rate_limit_hit');
+  assert.match(alter, /security\s+definer/);
+  assert.match(alter, /set\s+search_path\s*(?:=|to)\s*'?"?public\b/);
 
   const body = /rate_limit_hit[\s\S]*?\$([a-z_]*)\$([\s\S]*?)\$\1\$/.exec(s);
   assert.ok(body, 'dollar-quoted body');
@@ -191,10 +205,10 @@ test('constraints mirror the enums and length caps', () => {
 });
 
 test('retention: 13 months documented, pg_cron statement only in a comment', () => {
-  const r = raw().toLowerCase();
+  const r = raw(SUPA_INIT).toLowerCase();
   assert.match(r, /13\s+months?/);
   assert.match(r, /cron\.schedule/);
-  assert.doesNotMatch(sql(), /cron\.schedule/, 'pg_cron statement must be commented out');
+  assert.doesNotMatch(sql(SUPA_INIT), /cron\.schedule/, 'pg_cron statement must be commented out');
 });
 
 test('docs/DATABASE.md explains apply, deny-all RLS, key rotation and the RPC contract', () => {

@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && node --test 'tests/acceptance/*.test.mjs'",
     "test:unit": "node --test 'tests/unit/*.test.mjs'",
-    "hash-password": "node scripts/hash-password.mjs"
+    "hash-password": "node scripts/hash-password.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {
     "next": "^15",
+    "postgres": "3.4.5",
     "react": "^19",
     "react-dom": "^19"
   },

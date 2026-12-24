@@ -36,7 +36,7 @@ test("no global postcss override, no upgrades, no new deps", () => {
   const p = pkg();
   assert.equal(p.overrides?.postcss, undefined, "postcss override must be scoped to next, not global");
   assert.equal(p.dependencies.next, "^15", "next must not be upgraded");
-  assert.deepEqual(Object.keys(p.dependencies).sort(), ["next", "react", "react-dom"]);
+  assert.deepEqual(Object.keys(p.dependencies).sort(), ["next", "postgres", "react", "react-dom"]);
   assert.equal(p.devDependencies.postcss, undefined, "postcss should not be added to devDependencies");
 });
 

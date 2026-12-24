@@ -1,7 +1,7 @@
--- synell init migration.
--- Row level security is enabled and forced on every table with no policies,
--- so the anon and authenticated roles can do nothing. Only the server, using
--- the service_role key (which bypasses RLS), reads or writes these tables.
+-- synell init migration (base DDL).
+-- Same statements as db/migrations/0001_init.sql, except daily_caps, which is
+-- added by the forward migration 20261223000000_daily_caps.sql.
+-- Row level security, revokes and grants live in 20261209000001_supabase_rls.sql.
 
 create extension if not exists citext;
 
@@ -13,10 +13,6 @@ create table if not exists public.waitlist_signups (
   role text check (role in ('parent', 'teen', 'adult', 'clinician')),
   created_at timestamptz not null default now()
 );
-
-alter table public.waitlist_signups enable row level security;
-alter table public.waitlist_signups force row level security;
-revoke all on table public.waitlist_signups from public, anon, authenticated;
 
 -- interview requests --------------------------------------------------------
 
@@ -33,10 +29,6 @@ create table if not exists public.interview_requests (
 create index if not exists interview_requests_created_at_id_idx
   on public.interview_requests (created_at desc, id desc);
 
-alter table public.interview_requests enable row level security;
-alter table public.interview_requests force row level security;
-revoke all on table public.interview_requests from public, anon, authenticated;
-
 -- analytics events ----------------------------------------------------------
 
 create table if not exists public.analytics_events (
@@ -49,10 +41,6 @@ create table if not exists public.analytics_events (
 create index if not exists analytics_events_created_at_idx
   on public.analytics_events (created_at);
 
-alter table public.analytics_events enable row level security;
-alter table public.analytics_events force row level security;
-revoke all on table public.analytics_events from public, anon, authenticated;
-
 -- rate limits ---------------------------------------------------------------
 
 create table if not exists public.rate_limits (
@@ -61,17 +49,12 @@ create table if not exists public.rate_limits (
   count integer not null default 0 check (count >= 0)
 );
 
-alter table public.rate_limits enable row level security;
-alter table public.rate_limits force row level security;
-revoke all on table public.rate_limits from public, anon, authenticated;
-
 -- rate_limit_hit: fixed window per key, one atomic upsert.
 -- Contract matches SupabaseRateLimitStore.hit in src/lib/rate-limit.ts.
+-- security definer and search_path are set in 20261209000001_supabase_rls.sql.
 create or replace function public.rate_limit_hit(p_key text, p_limit integer, p_window_ms bigint, p_now_ms bigint)
 returns table (allowed boolean, count integer, retry_after_ms bigint)
 language plpgsql
-security definer
-set search_path = public
 as $$
 #variable_conflict use_column
 declare
@@ -107,9 +90,6 @@ begin
   end if;
 end;
 $$;
-
-revoke all on function public.rate_limit_hit(text, integer, bigint, bigint) from public, anon, authenticated;
-grant execute on function public.rate_limit_hit(text, integer, bigint, bigint) to service_role;
 
 -- retention -----------------------------------------------------------------
 -- analytics_events rows older than 13 months are deleted.

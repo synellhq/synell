@@ -2,12 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const SQL_PATH = new URL('../../supabase/migrations/20261209000000_init.sql', import.meta.url);
+const SQL_PATH = new URL('../../db/migrations/0001_init.sql', import.meta.url);
+const SUPA_INIT_PATH = new URL('../../supabase/migrations/20261209000000_init.sql', import.meta.url);
+const SUPA_RLS_PATH = new URL('../../supabase/migrations/20261209000001_supabase_rls.sql', import.meta.url);
+const SUPA_CAPS_PATH = new URL('../../supabase/migrations/20261223000000_daily_caps.sql', import.meta.url);
 const RL_PATH = new URL('../../src/lib/rate-limit.ts', import.meta.url);
 const Q = String.raw`(?:"?public"?\.)?"?`;
 
-function sql() {
-  return readFileSync(SQL_PATH, 'utf8')
+function sql(path = SQL_PATH) {
+  return readFileSync(path, 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/--[^\n]*/g, ' ')
     .toLowerCase()
@@ -32,10 +35,14 @@ function roles(stmt, word) {
   return m ? m[1].split(',').map((g) => g.trim().replace(/"/g, '')) : [];
 }
 
+test('the plain init creates five tables', () => {
+  assert.deepEqual(names(sql(), 'table').sort(), ['analytics_events', 'daily_caps', 'interview_requests', 'rate_limits', 'waitlist_signups']);
+});
+
 test('every table enables and forces row level security', () => {
-  const s = sql();
-  const tables = names(s, 'table');
-  assert.deepEqual(tables.sort(), ['analytics_events', 'interview_requests', 'rate_limits', 'waitlist_signups']);
+  const s = `${sql(SUPA_RLS_PATH)} ${sql(SUPA_CAPS_PATH)}`;
+  const tables = [...names(sql(SUPA_INIT_PATH), 'table'), ...names(sql(SUPA_CAPS_PATH), 'table')];
+  assert.deepEqual(tables.sort(), ['analytics_events', 'daily_caps', 'interview_requests', 'rate_limits', 'waitlist_signups']);
   for (const t of tables) {
     const base = String.raw`alter\s+table\s+(?:only\s+)?` + Q + t + String.raw`"?\s+`;
     assert.match(s, new RegExp(base + 'enable row level security'), `${t} enable`);
@@ -44,7 +51,7 @@ test('every table enables and forces row level security', () => {
 });
 
 test('no policies and no grants to anon, authenticated or public', () => {
-  const s = sql();
+  const s = `${sql(SUPA_RLS_PATH)} ${sql(SUPA_CAPS_PATH)}`;
   assert.doesNotMatch(s, /create\s+policy/);
   for (const st of statements(s).filter((x) => x.startsWith('grant'))) {
     for (const g of roles(st, 'to')) assert.ok(!['anon', 'authenticated', 'public'].includes(g), st);
@@ -52,9 +59,8 @@ test('no policies and no grants to anon, authenticated or public', () => {
 });
 
 test('every function revokes from public, anon, authenticated and grants service_role', () => {
-  const s = sql();
-  const stmts = statements(s);
-  const fns = names(s, 'function');
+  const stmts = statements(sql(SUPA_RLS_PATH));
+  const fns = names(sql(SUPA_INIT_PATH), 'function');
   assert.ok(fns.includes('rate_limit_hit'));
   for (const fn of fns) {
     const revoked = stmts.filter((x) => x.startsWith('revoke') && x.includes(fn)).flatMap((x) => roles(x, 'from'));

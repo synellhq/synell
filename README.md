@@ -22,6 +22,7 @@ npm run test:acceptance    # acceptance suite (not yet defined in package.json)
 npm run test:e2e           # planned Playwright end-to-end tests (not yet defined in package.json)
 npm run check:links        # lychee link check against http://localhost:3000
 npm run hash-password      # generate the admin password hash (see docs/ENV.md)
+npm run db:migrate         # apply db/migrations/*.sql to DATABASE_URL, tracked in schema_migrations
 ```
 
 `test:acceptance` is not in package.json yet. Today the equivalent is `node --test 'tests/acceptance/*.test.mjs'`, which `npm test` also runs. `test:e2e` is also not defined yet: CI runs `npm run --if-present test:e2e`, so that step is skipped until the script exists.

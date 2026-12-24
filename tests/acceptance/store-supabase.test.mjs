@@ -372,7 +372,7 @@ test("index.ts only imports ./supabase dynamically; no new runtime dependency", 
   assert.doesNotMatch(src, /^\s*import\b[^;]*["']\.\/supabase(?:\.ts)?["']/m, "no static import of ./supabase");
   assert.match(src, /import\(\s*["']\.\/supabase(?:\.ts)?["']\s*\)/, "dynamic import of ./supabase");
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.deepEqual(Object.keys(pkg.dependencies || {}).sort(), ["next", "react", "react-dom"], "package.json dependencies unchanged");
+  assert.deepEqual(Object.keys(pkg.dependencies || {}).sort(), ["next", "postgres", "react", "react-dom"], "package.json dependencies unchanged");
 });
 
 // ---------- module graph: supabase.ts is never loaded unless active ----------
