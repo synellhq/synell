@@ -20,6 +20,7 @@ All variables are parsed by `src/lib/env-schema.ts`. Feature pairs must be both 
 | `TRUST_PROXY` | `true` | When `true`, the first `x-forwarded-for` value is trusted as the client IP (only a salted hash is kept). Set `false` if the app is not behind a proxy that overwrites that header; then only `x-real-ip` is used. Accepts `true`/`false`/`1`/`0`. |
 | `ANALYTICS_SALT` | unset | Secret used for the daily HMAC salt of the analytics visitor hash. If unset, the events route falls back to `ADMIN_SESSION_SECRET`, then a per-process random value, and hashes then change on restart. Secret. |
 | `CONTACT_EMAIL` | unset | Contact address shown on the Privacy Policy (`/privacy`). Invalid values are ignored with a warning; unset or invalid falls back to `privacy@synell.example`. |
+| `TESTERS_OPEN` | `false` | When `true`, the tester pages and tester sign-up are open. Accepts `true`/`false`/`1`/`0`; unset means `false`. |
 
 ## .env.example template
 
@@ -73,6 +74,9 @@ ANALYTICS_SALT=
 
 # Contact address shown on the Privacy Policy (falls back to privacy@synell.example)
 CONTACT_EMAIL=
+
+# Open the tester pages and tester sign-up (true/false, default false)
+# TESTERS_OPEN=false
 ```
 
 ## Generating ADMIN_PASSWORD_HASH

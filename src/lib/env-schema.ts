@@ -22,6 +22,7 @@ export type Env = {
   ANALYTICS_SALT: string | undefined;
   CONTACT_EMAIL: string | undefined;
   DATABASE_URL: string | undefined;
+  TESTERS_OPEN: boolean;
 };
 
 export type Features = { supabase: boolean; email: boolean; admin: boolean };
@@ -45,6 +46,7 @@ const KEYS = [
   "ANALYTICS_SALT",
   "CONTACT_EMAIL",
   "DATABASE_URL",
+  "TESTERS_OPEN",
 ] as const;
 
 type Key = (typeof KEYS)[number];
@@ -227,6 +229,19 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
     }
   }
 
+  // tester pages / sign-up
+  let testersOpen = false;
+  if (raw.TESTERS_OPEN !== undefined) {
+    const v = raw.TESTERS_OPEN.toLowerCase();
+    if (v === "true" || v === "1") {
+      testersOpen = true;
+    } else if (v === "false" || v === "0") {
+      testersOpen = false;
+    } else {
+      problem("TESTERS_OPEN", "not a boolean", "set it to true or false, or unset it to use false");
+    }
+  }
+
   // database
   const dbUrl = raw.DATABASE_URL;
   const dbValid = dbUrl !== undefined && isPostgresUrl(dbUrl);
@@ -304,6 +319,7 @@ export function parseEnv(source: Record<string, string | undefined>): ParsedEnv 
       ANALYTICS_SALT: raw.ANALYTICS_SALT,
       CONTACT_EMAIL: contactEmail,
       DATABASE_URL: dbValid ? dbUrl : undefined,
+      TESTERS_OPEN: testersOpen,
     },
     features: { supabase: supabaseOn, email: emailOn, admin: adminOn },
     warnings,
