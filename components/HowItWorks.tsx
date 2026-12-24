@@ -1,9 +1,10 @@
 import Section from "@/components/Section";
+import RailSync from "@/src/components/motion/RailSync";
 
 const STEPS = [
   {
     title: "60-second check",
-    body: "A short brain check, morning and afternoon: reaction speed, working memory, impulse control.",
+    body: "A short brain check most days: reaction speed, working memory, impulse control.",
   },
   {
     title: "Watch + one-tap dose",
@@ -11,7 +12,7 @@ const STEPS = [
   },
   {
     title: "Dose Report",
-    body: "After 2-3 weeks, one page brings your prescriber focus by hours since dose, on vs off, sleep, mood and appetite.",
+    body: "After 4 weeks, your first Dose Report brings your prescriber focus by hours since dose, on vs off, sleep, mood and appetite.",
   },
 ];
 
@@ -75,17 +76,21 @@ const MOCKS = [CheckMock, DoseMock, ReportMock];
 
 export default function HowItWorks() {
   return (
-    <Section id="how-it-works">
+    <Section id="how-it-works" tone="surface" className="rail-section">
       <h2 className="text-3xl font-semibold text-ink">How Synell works</h2>
       <p className="mt-4 max-w-2xl text-base text-muted">
         Synell tracks a daily check and shows patterns in one report for your prescriber.
       </p>
-      <ol className="mt-8 grid gap-6 md:grid-cols-3">
+      <div className="relative mt-8">
+      <div className="rail absolute left-0 top-0 h-full w-0.5 bg-border md:h-0.5 md:w-full" aria-hidden="true">
+        <div className="rail-fill absolute inset-0 bg-brand" />
+      </div>
+      <ol className="rail-steps grid gap-6 pl-6 md:grid-cols-3 md:pl-0 md:pt-6">
         {STEPS.map((s, i) => {
           const Mock = MOCKS[i];
           return (
             <li key={s.title} className="rounded-[8px] border border-border bg-surface p-5">
-              <span className="text-sm font-semibold text-brand">{i + 1}</span>
+              <span className="rail-num text-sm font-semibold text-brand">{i + 1}</span>
               <h3 className="mt-1 text-lg font-semibold text-ink">{s.title}</h3>
               <p className="mt-2 text-base text-muted">{s.body}</p>
               <div className="mt-4">
@@ -95,6 +100,8 @@ export default function HowItWorks() {
           );
         })}
       </ol>
+      </div>
+      <RailSync />
     </Section>
   );
 }

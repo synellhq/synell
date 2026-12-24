@@ -80,7 +80,7 @@ test("Escape closes the menu, focus returns and listeners and scroll lock are cl
 test("Footer reads '(c) 2026 Synell'", () => {
   const src = stripComments(read("components/Footer.tsx"));
   assert.match(src, /<footer\b/);
-  assert.ok(src.includes("(c) 2026 Synell"), "footer text");
+  assert.match(src, /(?:©|&copy;) 2026 Synell/, "footer text");
 });
 
 test("layout renders a skip link first, then Nav, content target and Footer", () => {

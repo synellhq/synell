@@ -16,6 +16,20 @@
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --ease-out: cubic-bezier(.2,.7,.2,1);
+  --dur-1: 150ms;
+  --dur-2: 250ms;
+  --dur-3: 400ms;
+  --nav-h: 4rem;
+  --section-py: clamp(4rem, 8vw, 7rem);
+}
+
+.band { padding-block: var(--section-py); }
+.band-surface { background: var(--color-surface); }
+
+[id] { scroll-margin-top: var(--nav-h); }
+
 html {
   overflow-wrap: break-word;
 }
@@ -35,8 +49,53 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+.rail-fill { transform-origin: top; transform: scaleY(var(--rail-fill, 1)); }
+@media (min-width: 768px) {
+  .rail-fill { transform-origin: left; transform: scaleX(var(--rail-fill, 1)); }
+}
+.rail-steps[data-active] .rail-num { color: var(--color-muted); }
+.rail-steps[data-active="0"] > li:nth-child(1) .rail-num,
+.rail-steps[data-active="1"] > li:nth-child(2) .rail-num,
+.rail-steps[data-active="2"] > li:nth-child(3) .rail-num { color: var(--color-brand); }
+
+@keyframes rail-fill-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes rail-fill-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .hero-enter { animation: hero-enter 600ms ease-out both; }
+  html { scroll-behavior: smooth; }
+  .hero-enter > * {
+    animation: hero-enter var(--dur-3) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  @supports (animation-timeline: view()) {
+    .draw-line {
+      animation: draw-line linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+    .rail-section { view-timeline: --hiw-rail block; }
+    .rail-fill {
+      animation: rail-fill-y linear both;
+      animation-timeline: --hiw-rail;
+      animation-range: entry 20% cover 60%;
+    }
+    @media (min-width: 768px) {
+      .rail-fill { animation-name: rail-fill-x; }
+    }
+  }
+}
+
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -46,4 +105,6 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .draw-line { animation: none; stroke-dashoffset: 0 !important; }
+  .rail-fill { animation: none; transform: none; }
 }

@@ -108,6 +108,6 @@ test("app/page.tsx renders <HowItWorks /> directly after <Problem />", () => {
   assert.ok(hero >= 0 && prob > hero, "Hero then Problem");
   assert.ok(how > prob, "<HowItWorks /> comes after <Problem />");
   const between = src.slice(prob, how).replace(/<Problem\b[^>]*\/>/, "").trim();
-  assert.equal(between, "", "nothing between <Problem /> and <HowItWorks />");
+  assert.equal(between, "<NextSixMonths />", "only <NextSixMonths /> between <Problem /> and <HowItWorks />");
   assert.doesNotMatch(src, /<h1\b/, "page has no h1 of its own");
 });

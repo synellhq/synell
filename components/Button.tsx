@@ -16,7 +16,7 @@ type NativeButtonProps = Common &
 export type ButtonProps = AnchorProps | NativeButtonProps;
 
 const base =
-  "inline-flex items-center justify-center min-h-11 w-full sm:w-auto px-5 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center min-h-11 w-full sm:w-auto px-5 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-safe:transition-colors duration-(--dur-1) ease-(--ease-out) disabled:opacity-60 disabled:cursor-not-allowed";
 
 const variants = {
   primary: "bg-brand text-white hover:bg-brand-hover active:bg-brand-pressed",
