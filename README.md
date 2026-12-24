@@ -25,6 +25,8 @@ npm run hash-password      # generate the admin password hash (see docs/ENV.md)
 npm run db:migrate         # apply db/migrations/*.sql to DATABASE_URL, tracked in schema_migrations
 ```
 
+Database setup (Neon, Vercel, moving to Supabase): see docs/DATABASE.md.
+
 `test:acceptance` is not in package.json yet. Today the equivalent is `node --test 'tests/acceptance/*.test.mjs'`, which `npm test` also runs. `test:e2e` is also not defined yet: CI runs `npm run --if-present test:e2e`, so that step is skipped until the script exists.
 
 `npm run check:links` needs the site running on localhost:3000 (`npm run build && npm run start`) and lychee installed.
