@@ -158,7 +158,7 @@ export type EventDeps = {
   salt?: string;
   now?: Date;
   rateLimit?: RateLimitFn;
-  consumeDaily?: (kind: CapKind, cap: number, now?: Date) => boolean;
+  consumeDaily?: (kind: CapKind, cap: number, now?: Date) => Promise<boolean>;
   log?: (...args: unknown[]) => void;
 };
 
@@ -217,7 +217,7 @@ export async function handleEvent(req: Request, body: unknown, deps: EventDeps):
     }
 
     // Cap before validation on purpose: over-cap traffic is dropped without work.
-    if (!consume("event", deps.eventsCap, now)) return noContent();
+    if (!(await consume("event", deps.eventsCap, now))) return noContent();
 
     const parsed = parseEventPayload(body);
     if (!parsed.ok) {

@@ -28,8 +28,8 @@ export async function sendConfirmation(
   deps: { sender: EmailSender; cap: number; now?: Date; log?: (...a: unknown[]) => void },
 ): Promise<boolean> {
   try {
-    if (!consumeDaily("email", deps.cap, deps.now)) return false;
-    if (!allowConfirmationEmail(data.email, deps.now)) return false;
+    if (!(await consumeDaily("email", deps.cap, deps.now))) return false;
+    if (!(await allowConfirmationEmail(data.email, deps.now))) return false;
     const msg = confirmationEmail(kind, data);
     await deps.sender.send({ to: data.email, subject: msg.subject, text: msg.text, html: msg.html });
     return true;

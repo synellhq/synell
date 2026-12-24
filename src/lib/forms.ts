@@ -78,7 +78,7 @@ export async function handleWaitlist(req: Request, body: unknown, deps: FormDeps
     if (honeypotFilled(body)) return ok();
     const parsed = parseWaitlist(body);
     if (!parsed.ok) return Response.json({ error: "Invalid input", fieldErrors: parsed.fieldErrors }, { status: 400 });
-    if (!consumeDaily("signup", deps.signupCap, deps.now)) return ok();
+    if (!(await consumeDaily("signup", deps.signupCap, deps.now))) return ok();
     await deps.store.addSignup({ email: parsed.data.email });
     confirm("waitlist", { email: parsed.data.email }, deps);
     return ok();
@@ -94,7 +94,7 @@ export async function handleInterview(req: Request, body: unknown, deps: FormDep
     if (honeypotFilled(body)) return ok();
     const parsed = parseInterview(body);
     if (!parsed.ok) return Response.json({ error: "Invalid input", fieldErrors: parsed.fieldErrors }, { status: 400 });
-    if (!consumeDaily("signup", deps.signupCap, deps.now)) return ok();
+    if (!(await consumeDaily("signup", deps.signupCap, deps.now))) return ok();
     const { name, email, role, ageRange } = parsed.data;
     await deps.store.addInterview({ name, email, role, ageRange: AGE_LABEL[ageRange] });
     confirm("interview", { name, email }, deps);

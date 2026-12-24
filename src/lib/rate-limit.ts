@@ -1,13 +1,17 @@
-// Sliding-window rate limiting over an async RateLimitStore.
+// Rate limiting over an async RateLimitStore.
 //
-// The default store is in-memory only: state is per instance, resets on
-// restart/redeploy and is not shared across instances. Swap it with
-// setRateLimitStore for a shared backend.
+// The default store is an in-memory sliding window: state is per instance,
+// resets on restart/redeploy and is not shared across instances. Swap it with
+// setRateLimitStore for a shared backend: SupabaseRateLimitStore (RPC) or
+// PostgresRateLimitStore (direct SQL), both calling the fixed-window
+// `rate_limit_hit` function. selectRateLimitStore picks postgres first, then
+// supabase, then memory.
 // Per-IP keys are salted hashes supplied by the caller (clientIpHash from
 // src/lib/client-ip.ts); this module never reads request headers for the IP
 // and never hashes IPs. Raw IPs and account names are never stored: admin
 // account keys are SHA-256 hashes of the normalised account name.
 import { createHash } from "node:crypto";
+import type { SqlClient } from "./store/postgres";
 
 export type HitResult = { allowed: boolean; count: number; retryAfterMs: number };
 
@@ -64,6 +68,18 @@ function toNonNegative(row: Record<string, unknown>, field: string): number {
   return n;
 }
 
+// Parses one rate_limit_hit row. Throws on anything malformed (fail closed).
+function parseHitRow(row: unknown): HitResult {
+  if (row === null || row === undefined || typeof row !== "object" || Array.isArray(row)) {
+    throw new Error("rate_limit_hit: invalid row");
+  }
+  const r = row as Record<string, unknown>;
+  if (typeof r.allowed !== "boolean") throw new Error("rate_limit_hit: invalid allowed");
+  const count = toNonNegative(r, "count");
+  const retryAfterMs = toNonNegative(r, "retry_after_ms");
+  return r.allowed ? { allowed: true, count, retryAfterMs: 0 } : { allowed: false, count, retryAfterMs };
+}
+
 // Shared store backed by the Postgres RPC `rate_limit_hit`. Fails closed: any
 // RPC error, rejection or malformed row throws; it never returns allowed:true
 // on failure.
@@ -87,22 +103,41 @@ export class SupabaseRateLimitStore implements RateLimitStore {
     if (error) throw new Error("rate_limit_hit failed");
     if (data === null || data === undefined) throw new Error("rate_limit_hit: no data");
     const row: unknown = Array.isArray(data) ? data[0] : data;
-    if (row === null || typeof row !== "object" || Array.isArray(row)) {
-      throw new Error("rate_limit_hit: invalid row");
-    }
-    const r = row as Record<string, unknown>;
-    if (typeof r.allowed !== "boolean") throw new Error("rate_limit_hit: invalid allowed");
-    const count = toNonNegative(r, "count");
-    const retryAfterMs = toNonNegative(r, "retry_after_ms");
-    return r.allowed ? { allowed: true, count, retryAfterMs: 0 } : { allowed: false, count, retryAfterMs };
+    return parseHitRow(row);
   }
 }
 
-// Pure selector; callers pass the result to setRateLimitStore.
+// Shared store calling `rate_limit_hit` over a postgres.js tag. Every
+// parameter is cast explicitly; bigint columns may come back as strings.
+// Fails closed: DB errors propagate and malformed rows throw.
+export class PostgresRateLimitStore implements RateLimitStore {
+  private readonly sql: SqlClient;
+
+  constructor(sql: SqlClient) {
+    if (typeof sql !== "function") {
+      throw new TypeError("PostgresRateLimitStore requires a sql tag function");
+    }
+    this.sql = sql;
+  }
+
+  async hit(key: string, limit: number, windowMs: number, nowMs: number): Promise<HitResult> {
+    const sql = this.sql;
+    const rows = await sql`select * from public.rate_limit_hit(${key}::text, ${limit}::integer, ${windowMs}::bigint, ${nowMs}::bigint)`;
+    return parseHitRow(Array.isArray(rows) ? rows[0] : undefined);
+  }
+}
+
+// Pure selector; callers pass the result to setRateLimitStore. Postgres wins
+// over supabase; a missing sql/client throws instead of falling back to memory.
 export function selectRateLimitStore(opts: {
-  features: { supabase: boolean };
+  features: { supabase: boolean; postgres?: boolean };
   client?: SupabaseRpcClient;
+  sql?: SqlClient;
 }): RateLimitStore {
+  if (opts.features.postgres) {
+    if (!opts.sql) throw new TypeError("selectRateLimitStore: postgres enabled but no sql given");
+    return new PostgresRateLimitStore(opts.sql);
+  }
   if (opts.features.supabase) {
     if (!opts.client) throw new TypeError("selectRateLimitStore: supabase enabled but no client given");
     return new SupabaseRateLimitStore(opts.client);
