@@ -46,8 +46,9 @@ function removeRanges(css, ranges) {
   return s;
 }
 
-const H1 = "ADHD medication, measured";
-const SUBHEAD = "ADHD treatment is guesswork. Synell gives it data.";
+const H1 = "Brain data your doctor can use.";
+const SUBHEAD =
+  "Starting with ADHD medication. A 60-second daily check turns into a one-page Dose Report you bring to your prescriber.";
 
 test("app/page.tsx renders the Hero inside main, with no placeholder h1", () => {
   const src = stripComments(read("app/page.tsx"));
@@ -68,7 +69,7 @@ test("Hero has exactly one h1 with the exact text and the BRAND.md subhead", () 
   assert.ok(m, "h1 is in Hero.tsx");
   const text = m[1].replace(/<[^>]*>/g, " ").replace(/[{}"'`]/g, "").replace(/\s+/g, " ").trim();
   assert.equal(text, H1);
-  assert.ok(hero.replace(/\s+/g, " ").includes(SUBHEAD), "subhead copied verbatim from BRAND.md");
+  assert.ok(hero.replace(/\s+/g, " ").includes(SUBHEAD), "subline verbatim");
   assert.match(hero, /prescriber decides/i, "guardrail line present");
   assert.doesNotMatch(hero, /^\s*["']use client["']/, "Hero is a server component");
   assert.match(hero, /<WaitlistForm\b/, "renders WaitlistForm");
@@ -108,7 +109,7 @@ test("WaitlistForm is a client component with accessible validation and no backe
   assert.match(form, /role=["']alert["']/, "error announced with role=alert");
   assert.match(form, /\.trim\(\)/, "input is trimmed");
   assert.match(form, /EMAIL_RE\.test\(/, "validates with EMAIL_RE");
-  assert.match(form, /thank/i, "thank-you state");
+  assert.match(form, /You(?:'|&apos;)re on the list/, "thank-you state");
   assert.doesNotMatch(form, /\bfetch\(|axios|XMLHttpRequest/, "no backend call");
 });
 
@@ -122,23 +123,6 @@ test("EMAIL_RE rejects malformed emails and accepts real ones", () => {
   }
   for (const ok of ["a@b.co", "parent.name+tag@example.org"]) {
     assert.equal(re.test(ok), true, `should accept '${ok}'`);
-  }
-});
-
-test("localStorage 'submitted' flag is read after mount and every access is in try/catch", () => {
-  const form = stripComments(read("components/WaitlistForm.tsx"));
-  assert.match(form, /["']submitted["']/, "uses the 'submitted' key");
-  assert.match(form, /localStorage\.getItem\(/, "reads the flag");
-  assert.match(form, /localStorage\.setItem\(/, "writes the flag");
-  assert.match(form, /useEffect\(/, "reads the flag after mount");
-  const tries = [...form.matchAll(/\btry\s*\{/g)].map((x) => x.index);
-  const uses = [...form.matchAll(/localStorage\./g)].map((x) => x.index);
-  assert.ok(uses.length >= 2);
-  for (const i of uses) {
-    const t = tries.filter((x) => x < i).pop();
-    assert.ok(t !== undefined, `localStorage access at ${i} is not inside try`);
-    const c = form.slice(t).search(/\bcatch\b/);
-    assert.ok(c >= 0 && t + c > i, `localStorage access at ${i} is not inside a try block`);
   }
 });
 

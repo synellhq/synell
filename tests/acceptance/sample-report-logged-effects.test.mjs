@@ -96,7 +96,7 @@ test("DoseReport renders loggedEffects under the focus chart, accessibly, with n
   assert.match(src, /seriesToPath\(/, "focus chart still drawn with seriesToPath");
   assert.match(src, /\.levels\b/, "ratings shown with level words, not colour alone");
   assert.match(src, /aria-label|<caption\b/, "row has an aria-label or table caption");
-  assert.doesNotMatch(raw, /\bmeasured\b|\bmeasures\b|detect|diagnos|side[- ]effect/i, "no measure/detect/diagnose claims");
+  assert.doesNotMatch(raw.replace(/\bSAMPLE_REPORT\.measures\b/g, ""), /\bmeasured\b|\bmeasures\b|detect|diagnos|side[- ]effect/i, "no measure/detect/diagnose claims");
   assert.doesNotMatch(raw, /Logged by you|logged by you/, "caption text comes from data, not hard-coded");
   assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b/, "no raw hex colours");
   assert.doesNotMatch(src, /\b(text|bg|fill|stroke|border)-(red|blue|green|gray|grey|slate|zinc|neutral|violet|purple|indigo|black|white|yellow|orange|amber)\b/, "palette tokens only");

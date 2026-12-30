@@ -19,7 +19,7 @@ export default function Problem() {
   const step = (RIGHT - LEFT) / 20;
 
   return (
-    <Section id="problem">
+    <Section id="problem" tone="surface">
       <h2 className="text-3xl font-semibold text-ink">Dose changes today</h2>
       <p className="mt-4 max-w-2xl text-base text-muted">
         Today a dose change means months of trial and error, judged from memory at visits weeks apart.

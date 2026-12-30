@@ -13,12 +13,14 @@ const WEEKLY: WeeklyTrend[] = [
 export default function ForParents() {
   const h = SAMPLE_REPORT.header;
   return (
-    <Section id="for-parents">
-      <h2 className="text-3xl font-semibold text-ink">For parents</h2>
-      <p className="mt-4 max-w-2xl text-base text-muted">
-        Weekly trends in plain words, not charts.
-      </p>
-      <div className="mx-auto mt-8 w-[320px] max-w-full rounded-[10px] border border-border bg-surface">
+    <Section id="for-parents" tone="surface" split="7-5">
+      <div className="min-w-0 md:col-span-7">
+        <h2 className="text-3xl font-semibold text-ink">For parents</h2>
+        <p className="mt-4 max-w-2xl text-base text-muted">
+          Weekly trends in plain words, not charts.
+        </p>
+      </div>
+      <div className="mx-auto w-[320px] max-w-full min-w-0 rounded-[10px] border border-border bg-card md:col-span-5">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <span className="min-w-0 text-base font-semibold text-ink">Parent view</span>
           <span className="shrink-0 rounded-[8px] bg-brand-soft px-3 py-1 text-xs font-semibold text-ink">

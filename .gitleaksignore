@@ -1,0 +1,4 @@
+# Fake RESEND_API_KEY test fixture ("re_LEAKME_abcdef123") in tests/acceptance/env.test.mjs.
+# It checks that env errors never echo secrets; it is not a real key.
+# Fingerprint is tied to commit 3e0eca2; if history is rewritten, rebased or squashed, the hash changes and this entry must be updated.
+3e0eca2ef9483f6d1d96a5c218076ca8f14045f5:tests/acceptance/env.test.mjs:generic-api-key:136

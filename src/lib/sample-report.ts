@@ -24,6 +24,22 @@ export type LoggedEffects = {
   rows: LoggedRow[];
 };
 
+export const RESULT_KINDS = ["Clear difference", "No clear difference", "Not enough days yet"] as const;
+
+export type ResultKind = (typeof RESULT_KINDS)[number];
+
+export type MeasurePoint = { day: number; value: number; low: number; high: number };
+
+export type SampleMeasure = {
+  name: string;
+  result: ResultKind;
+  betterWord: string;
+  daysBetter: number;
+  daysTotal: number;
+  lowerIsBetter: boolean;
+  points: MeasurePoint[];
+};
+
 export type SampleReport = {
   header: {
     subject: string;
@@ -38,6 +54,7 @@ export type SampleReport = {
   comparison: ComparisonRow[];
   sleep: SleepPair[];
   loggedEffects: LoggedEffects;
+  measures: SampleMeasure[];
   questions: string[];
   disclaimer: string;
 };
@@ -106,6 +123,56 @@ export const SAMPLE_REPORT: SampleReport = {
       { name: "Sleep", ratings: [null, null, null, null, 2, 3] },
     ],
   },
+  measures: [
+    {
+      name: "Response steadiness",
+      result: "Clear difference",
+      betterWord: "Steadier",
+      daysBetter: 11,
+      daysTotal: 14,
+      lowerIsBetter: true,
+      points: [
+        { day: 1, value: 34, low: 29, high: 39 },
+        { day: 2, value: 30, low: 25, high: 35 },
+        { day: 3, value: 36, low: 31, high: 41 },
+        { day: 4, value: 28, low: 23, high: 33 },
+        { day: 5, value: 26, low: 21, high: 31 },
+        { day: 6, value: 31, low: 26, high: 36 },
+        { day: 7, value: 24, low: 19, high: 29 },
+        { day: 8, value: 22, low: 17, high: 27 },
+        { day: 9, value: 27, low: 22, high: 32 },
+        { day: 10, value: 21, low: 16, high: 26 },
+        { day: 11, value: 23, low: 18, high: 28 },
+        { day: 12, value: 25, low: 20, high: 30 },
+        { day: 13, value: 19, low: 14, high: 24 },
+        { day: 14, value: 20, low: 15, high: 25 },
+      ],
+    },
+    {
+      name: "Slips",
+      result: "No clear difference",
+      betterWord: "Fewer slips",
+      daysBetter: 6,
+      daysTotal: 14,
+      lowerIsBetter: true,
+      points: [
+        { day: 1, value: 5, low: 3, high: 7 },
+        { day: 2, value: 4, low: 2, high: 6 },
+        { day: 3, value: 6, low: 4, high: 8 },
+        { day: 4, value: 3, low: 1, high: 5 },
+        { day: 5, value: 5, low: 3, high: 7 },
+        { day: 6, value: 4, low: 2, high: 6 },
+        { day: 7, value: 5, low: 3, high: 7 },
+        { day: 8, value: 3, low: 1, high: 5 },
+        { day: 9, value: 4, low: 2, high: 6 },
+        { day: 10, value: 5, low: 3, high: 7 },
+        { day: 11, value: 4, low: 2, high: 6 },
+        { day: 12, value: 3, low: 1, high: 5 },
+        { day: 13, value: 4, low: 2, high: 6 },
+        { day: 14, value: 3, low: 1, high: 5 },
+      ],
+    },
+  ],
   questions: [
     "Could the afternoon difference between Dose A and Dose B be worth discussing at our next visit?",
     "Does the link between shorter sleep and lower next-day scores change anything we should track?",
@@ -134,7 +201,18 @@ export function averageBand(
   return { thin: false, left, width, mean: clampPct(w.mean) };
 }
 
-type LeaningInput = { name: string; weekly: WeeklyAverage };
+export const UNCLEAR_HELPER =
+  "No clear difference means the days went both ways. Bring it up with your prescriber.";
+
+export function dayCountLine(m: { betterWord: string; daysBetter: number; daysTotal: number }): string {
+  return `${m.betterWord} after the dose on ${m.daysBetter} of ${m.daysTotal} ${m.daysTotal === 1 ? "day" : "days"}`;
+}
+
+export function upIsBetter(value: number, lowerIsBetter: boolean): number {
+  return lowerIsBetter ? -value : value;
+}
+
+type LeaningInput ={ name: string; weekly: WeeklyAverage };
 
 export function leaningLabel(a: LeaningInput, b: LeaningInput, minChecks: number): string {
   const enough = (w: WeeklyAverage) => Number.isFinite(w.checks) && w.checks >= minChecks;

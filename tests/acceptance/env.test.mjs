@@ -166,12 +166,15 @@ test("defaults for caps and STORAGE_DRIVER", async () => {
     assert.ok(msg.includes("SIGNUP_DAILY_CAP"), `cap ${bad} rejected: ${msg}`);
   }
 
-  const prodFile = parseEnv({ NODE_ENV: "production", SITE_URL: "https://synell.example" });
-  assert.equal(prodFile.env.STORAGE_DRIVER, "file");
-  assert.ok(
-    prodFile.warnings.some((w) => /STORAGE_DRIVER/.test(w)),
-    "production without supabase warns about the file fallback"
-  );
+  const prodNone = await thrownMessage({ NODE_ENV: "production", SITE_URL: "https://synell.example" });
+  assert.ok(prodNone.includes("STORAGE_DRIVER"), `production without storage throws: ${prodNone}`);
+
+  const prodPg = parseEnv({
+    NODE_ENV: "production",
+    SITE_URL: "https://synell.example",
+    DATABASE_URL: "postgres://app:pw@db.example.com:5432/synell",
+  });
+  assert.equal(prodPg.env.STORAGE_DRIVER, "postgres");
 
   const prodSupa = parseEnv({
     NODE_ENV: "production",

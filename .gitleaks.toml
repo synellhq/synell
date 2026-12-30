@@ -1,0 +1,11 @@
+title = "synell gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders only"
+paths = [
+  '''^\.env\.example$''',
+  '''^docs/ENV\.md$''',
+]

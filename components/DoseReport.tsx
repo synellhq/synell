@@ -1,6 +1,15 @@
 import Section from "@/components/Section";
-import { SAMPLE_REPORT, averageBand, checksLabel, leaningLabel } from "@/src/lib/sample-report";
+import {
+  SAMPLE_REPORT,
+  averageBand,
+  checksLabel,
+  dayCountLine,
+  leaningLabel,
+  upIsBetter,
+  type SampleMeasure,
+} from "@/src/lib/sample-report";
 import { linearScale, seriesToPath } from "@/src/lib/chart";
+import ScrollDraw from "@/src/components/motion/ScrollDraw";
 
 const W = 480;
 const H = 300;
@@ -64,7 +73,8 @@ function DoseChart() {
               y,
             )}
             fill="none"
-            className={LINE_CLASSES[i % LINE_CLASSES.length]}
+            pathLength={1}
+            className={`${LINE_CLASSES[i % LINE_CLASSES.length]} draw-line`}
             strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -106,6 +116,7 @@ function HoursPanel() {
     <div className="min-w-0">
       <h3 className="text-base font-semibold text-ink">Focus by hours since dose</h3>
       <DoseChart />
+      <ScrollDraw />
     </div>
   );
 }
@@ -162,6 +173,119 @@ function WeeklyAverages() {
       <p className="mt-3 text-sm text-ink">
         {leaningLabel(SAMPLE_REPORT.doses[0], SAMPLE_REPORT.doses[1], SAMPLE_REPORT.minChecks)}
       </p>
+    </div>
+  );
+}
+
+const DAY_W = 320;
+const DAY_H = 150;
+const DAY_TOP = 26;
+const DAY_BOTTOM = 118;
+const DAY_LEFT = 14;
+const DAY_RIGHT = 306;
+
+function DayChart({ m }: { m: SampleMeasure }) {
+  if (m.points.length === 0) return null;
+  const pts = [...m.points].sort((a, b) => a.day - b.day);
+  const days = pts.map((p) => p.day);
+  const minDay = Math.min(...days);
+  const maxDay = Math.max(...days);
+  const flipped = pts.flatMap((p) => [
+    upIsBetter(p.value, m.lowerIsBetter),
+    upIsBetter(p.low, m.lowerIsBetter),
+    upIsBetter(p.high, m.lowerIsBetter),
+  ]);
+  const x = linearScale([minDay, maxDay], [DAY_LEFT + 8, DAY_RIGHT - 8]);
+  const y = linearScale([Math.min(...flipped), Math.max(...flipped)], [DAY_BOTTOM - 6, DAY_TOP + 6]);
+  const edges = pts.map((p) => {
+    const a = upIsBetter(p.low, m.lowerIsBetter);
+    const b = upIsBetter(p.high, m.lowerIsBetter);
+    return { px: x(p.day), top: y(Math.max(a, b)), bottom: y(Math.min(a, b)) };
+  });
+  const upper = edges.map((e) => `${e.px},${e.top}`);
+  const lower = edges.map((e) => `${e.px},${e.bottom}`).reverse();
+  const band = `M${[...upper, ...lower].join(" L")} Z`;
+  const ticks = minDay === maxDay ? [minDay] : [minDay, maxDay];
+  return (
+    <svg
+      viewBox={`0 0 ${DAY_W} ${DAY_H}`}
+      className="mt-2 h-auto w-full"
+      role="img"
+      aria-label={`Sample daily chart of ${m.name}: one dot per day with a shaded range band. Higher is ${m.betterWord.toLowerCase()}. Sample data, not real.`}
+    >
+      <text x={DAY_LEFT} y={14} className="fill-muted text-[11px]">
+        {`${m.betterWord} ↑`}
+      </text>
+      <line
+        x1={DAY_LEFT}
+        y1={DAY_TOP}
+        x2={DAY_LEFT}
+        y2={DAY_BOTTOM}
+        className="stroke-border"
+        strokeWidth={1}
+      />
+      <line
+        x1={DAY_LEFT}
+        y1={DAY_BOTTOM}
+        x2={DAY_RIGHT}
+        y2={DAY_BOTTOM}
+        className="stroke-border"
+        strokeWidth={1}
+      />
+      <path d={band} className="fill-brand opacity-20" />
+      {pts.map((p) => (
+        <circle
+          key={p.day}
+          cx={x(p.day)}
+          cy={y(upIsBetter(p.value, m.lowerIsBetter))}
+          r={3.5}
+          className="fill-ink"
+        />
+      ))}
+      {ticks.map((d, i) => (
+        <text
+          key={d}
+          x={x(d)}
+          y={DAY_BOTTOM + 20}
+          textAnchor={ticks.length === 1 ? "middle" : i === 0 ? "start" : "end"}
+          className="fill-muted text-[11px] tabular-nums"
+        >
+          {`Day ${d}`}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+function DayByDay() {
+  const items = SAMPLE_REPORT.measures;
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-base font-semibold text-ink">Day by day</h3>
+        <span className="rounded-[8px] bg-brand-soft px-3 py-1 text-xs font-semibold text-ink">
+          Sample data
+        </span>
+      </div>
+      <ul className="mt-3 space-y-3">
+        {items.map((m) => (
+          <li key={m.name} className="min-w-0 rounded-[8px] border border-border p-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 text-base font-semibold text-ink">{m.name}</p>
+              <span className="rounded-[8px] bg-brand-soft px-3 py-1 text-xs font-semibold text-ink">
+                {m.result}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-muted">{dayCountLine(m)}</p>
+            <DayChart m={m} />
+            {m.result !== "Clear difference" ? (
+              <p className="mt-2 text-sm text-muted">
+                {"This doesn't show a difference either way yet. Keep logging, or talk it through with your prescriber."}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -319,6 +443,7 @@ export default function DoseReport() {
             <ReportHeader />
             <HoursPanel />
             <WeeklyAverages />
+            <DayByDay />
             <LoggedEffects />
           </div>
           <div className="min-w-0 space-y-6">

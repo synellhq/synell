@@ -9,7 +9,13 @@ out
 *.tsbuildinfo
 
 # env
-.env*.local
+.env*
+!.env.example
+.data/
 
 # logs
 npm-debug.log*
+
+# playwright
+playwright-report/
+test-results/
