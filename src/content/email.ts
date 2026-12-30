@@ -4,6 +4,10 @@
 
 export const EMAIL_FROM_NAME = "Synell";
 
+// Trust footer on every confirmation email body. {site} becomes the plain host (never a link).
+export const EMAIL_TRUST_FOOTER =
+  "Synell will never ask for your password, sign-in code or payment details through a link, and never asks you to download anything. You can always go to Synell by typing {site} yourself.";
+
 export const EMAIL_COPY = {
   waitlist: {
     subject: "You're on the Synell waitlist",

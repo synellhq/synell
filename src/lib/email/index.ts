@@ -25,12 +25,12 @@ export function createEmailSender(opts: {
 export async function sendConfirmation(
   kind: ConfirmationKind,
   data: { name?: string; email: string },
-  deps: { sender: EmailSender; cap: number; now?: Date; log?: (...a: unknown[]) => void },
+  deps: { sender: EmailSender; cap: number; siteUrl?: string; now?: Date; log?: (...a: unknown[]) => void },
 ): Promise<boolean> {
   try {
     if (!(await consumeDaily("email", deps.cap, deps.now))) return false;
     if (!(await allowConfirmationEmail(data.email, deps.now))) return false;
-    const msg = confirmationEmail(kind, data);
+    const msg = confirmationEmail(kind, data, { siteUrl: deps.siteUrl });
     await deps.sender.send({ to: data.email, subject: msg.subject, text: msg.text, html: msg.html });
     return true;
   } catch (err) {

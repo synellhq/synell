@@ -19,7 +19,7 @@ export type FormDeps = {
   requestId?: string;
   now?: Date;
   log?: (...args: unknown[]) => void;
-  email?: { sender: EmailSender; cap: number };
+  email?: { sender: EmailSender; cap: number; siteUrl?: string };
 };
 
 const AGE_LABEL: Record<AgeSlug, AgeLabel> = {

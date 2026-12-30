@@ -2,7 +2,7 @@
 // Only BRAND.md colours. Every interpolated value goes through escapeHtml.
 // Subjects and preheaders live in src/content/email.ts and never include user input.
 import { escapeHtml } from "../validation";
-import { EMAIL_COPY } from "../../content/email";
+import { EMAIL_COPY, EMAIL_TRUST_FOOTER } from "../../content/email";
 
 export const CONFIRMATION_KINDS = ["waitlist", "interview"] as const;
 
@@ -22,6 +22,27 @@ const CARD = "#FFFFFF";
 const PREHEADER_PAD = "&#x34F;&zwnj;&nbsp;".repeat(40);
 
 const FOOTER_REMOVE = "Reply 'remove' and we delete your details.";
+
+const HOST_FALLBACK = "the Synell web address";
+
+// Plain host for the trust footer: no scheme, path, query or trailing slash; keeps a non-default port.
+function displayHost(siteUrl?: string): string {
+  const v = typeof siteUrl === "string" ? siteUrl.trim() : "";
+  if (v === "") return HOST_FALLBACK;
+  try {
+    const host = new URL(v).host;
+    if (host !== "") return host.toLowerCase();
+  } catch {
+    // retry below with a scheme
+  }
+  try {
+    const host = new URL("https://" + v).host;
+    if (host.includes(".")) return host.toLowerCase();
+  } catch {
+    // fall through to the fallback
+  }
+  return HOST_FALLBACK;
+}
 
 type Copy = { subject: string; preheader: string; paragraphs: string[]; reason: string };
 
@@ -52,14 +73,27 @@ function greetingName(data: ConfirmationData): string | null {
   return t === "" ? null : t;
 }
 
-export function confirmationEmail(kind: ConfirmationKind, data: ConfirmationData): ConfirmationEmail {
+export function confirmationEmail(
+  kind: ConfirmationKind,
+  data: ConfirmationData,
+  opts?: { siteUrl?: string },
+): ConfirmationEmail {
   const c = copyFor(kind);
+  const footer = EMAIL_TRUST_FOOTER.replace("{site}", displayHost(opts?.siteUrl));
   const name = greetingName(data);
   const greeting = name ? `Hi ${name},` : "Hi,";
 
-  const text = [greeting, "", ...c.paragraphs.flatMap((p) => [p, ""]), "Synell", "", "--", c.reason, FOOTER_REMOVE].join(
-    "\n",
-  );
+  const text = [
+    greeting,
+    "",
+    ...c.paragraphs.flatMap((p) => [p, ""]),
+    "Synell",
+    "",
+    "--",
+    c.reason,
+    FOOTER_REMOVE,
+    footer,
+  ].join("\n");
 
   const p = (s: string, color: string, size: number): string =>
     `<p style="margin:0 0 16px;color:${color};font-size:${size}px;line-height:1.5">${escapeHtml(s)}</p>`;
@@ -74,6 +108,7 @@ export function confirmationEmail(kind: ConfirmationKind, data: ConfirmationData
     `<hr style="border:0;border-top:1px solid ${SURFACE};margin:24px 0">` +
     p(c.reason, MUTED, 13) +
     p(FOOTER_REMOVE, MUTED, 13) +
+    p(footer, MUTED, 13) +
     `</div></body></html>`;
 
   return { subject: c.subject, preheader: c.preheader, text, html };

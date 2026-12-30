@@ -20,6 +20,7 @@ export async function POST(req: Request): Promise<Response> {
     email: {
       sender: createEmailSender({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }),
       cap: env.EMAIL_DAILY_CAP,
+      siteUrl: env.SITE_URL,
     },
   });
 }
