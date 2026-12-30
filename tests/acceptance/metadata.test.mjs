@@ -36,7 +36,7 @@ function metadataBlock() {
 
 test("layout metadata has title 'Synell' and the BRAND.md description", () => {
   const src = metadataBlock();
-  assert.ok(src.includes('default: "Synell — ADHD medication, measured"'), "default title");
+  assert.ok(src.includes('default: "Synell — Brain data your doctor can use"'), "default title");
   assert.ok(src.includes('template: "%s · Synell"'), "title template");
   assert.ok(
     /from\s+["']@\/src\/lib\/site["']/.test(src) || src.includes("ADHD treatment is guesswork. Synell gives it data."),

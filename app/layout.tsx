@@ -15,7 +15,7 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
-const HOME_TITLE = "Synell — ADHD medication, measured";
+const HOME_TITLE = "Synell — Brain data your doctor can use";
 const homeDescription = SITE_ROUTES.find((r) => r.path === "/")!.description;
 
 // Rendered per request: env is loaded lazily so `next build` never needs SITE_URL.
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(env.SITE_URL),
     icons: { apple: "/apple-icon.png" },
-    title: { default: "Synell — ADHD medication, measured", template: "%s · Synell" },
+    title: { default: "Synell — Brain data your doctor can use", template: "%s · Synell" },
     description: homeDescription,
     openGraph: {
       siteName: "Synell",

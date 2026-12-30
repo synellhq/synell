@@ -11,7 +11,7 @@ import Interviews from "@/components/Interviews";
 import FAQ from "@/components/FAQ";
 import FinalCta from "@/components/FinalCta";
 
-const TITLE = "Synell — ADHD medication, measured";
+const TITLE = "Synell — Brain data your doctor can use";
 const description = SITE_ROUTES.find((r) => r.path === "/")!.description;
 
 export const metadata: Metadata = {

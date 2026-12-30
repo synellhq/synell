@@ -101,7 +101,7 @@ function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
 }
 
-const HOME_TITLE = "Synell — ADHD medication, measured";
+const HOME_TITLE = "Synell — Brain data your doctor can use";
 
 function resolveTitle(parent, own) {
   const template = parent && typeof parent === "object" ? parent.template : undefined;

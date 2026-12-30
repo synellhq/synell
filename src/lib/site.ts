@@ -10,7 +10,7 @@ export const SITE_ROUTES: readonly SiteRoute[] = [
     path: "/",
     title: "Synell",
     description:
-      "ADHD treatment is guesswork. Synell gives it data. A 60-second daily brain check becomes a one-page Dose Report for your prescriber.",
+      "Brain data your doctor can use. Starting with ADHD medication. A 60-second daily check turns into a one-page Dose Report you bring to your prescriber.",
     live: true,
   },
   {

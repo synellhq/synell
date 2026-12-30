@@ -7,10 +7,10 @@ export default function Hero() {
       <div className="hero-enter grid w-full items-center gap-10 lg:grid-cols-2">
         <div className="min-w-0" style={{ "--i": 0 } as React.CSSProperties}>
           <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-            ADHD medication, measured
+            Brain data your doctor can use.
           </h1>
           <p className="mt-4 text-lg text-muted">
-            ADHD treatment is guesswork. Synell gives it data.
+            Starting with ADHD medication. A 60-second daily check turns into a one-page Dose Report you bring to your prescriber.
           </p>
           <p className="mt-3 text-base text-ink">
             About a minute a day, most days, for 4 weeks. Your first Dose Report after 4 weeks.

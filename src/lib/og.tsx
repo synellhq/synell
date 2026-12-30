@@ -79,6 +79,9 @@ export function renderOg({ title, variant }: { title: string; variant: "home" | 
               fontFamily: "Inter Tight, sans-serif",
               color: palette.ink,
               letterSpacing: -3,
+              ...(variant === "home"
+                ? { fontSize: 60, lineHeight: 1.1, flex: "1 1 0", minWidth: 0, marginRight: 32 }
+                : {}),
             }}
           >
             {title}

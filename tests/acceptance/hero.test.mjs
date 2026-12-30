@@ -46,8 +46,9 @@ function removeRanges(css, ranges) {
   return s;
 }
 
-const H1 = "ADHD medication, measured";
-const SUBHEAD = "ADHD treatment is guesswork. Synell gives it data.";
+const H1 = "Brain data your doctor can use.";
+const SUBHEAD =
+  "Starting with ADHD medication. A 60-second daily check turns into a one-page Dose Report you bring to your prescriber.";
 
 test("app/page.tsx renders the Hero inside main, with no placeholder h1", () => {
   const src = stripComments(read("app/page.tsx"));
@@ -68,7 +69,7 @@ test("Hero has exactly one h1 with the exact text and the BRAND.md subhead", () 
   assert.ok(m, "h1 is in Hero.tsx");
   const text = m[1].replace(/<[^>]*>/g, " ").replace(/[{}"'`]/g, "").replace(/\s+/g, " ").trim();
   assert.equal(text, H1);
-  assert.ok(hero.replace(/\s+/g, " ").includes(SUBHEAD), "subhead copied verbatim from BRAND.md");
+  assert.ok(hero.replace(/\s+/g, " ").includes(SUBHEAD), "subline verbatim");
   assert.match(hero, /prescriber decides/i, "guardrail line present");
   assert.doesNotMatch(hero, /^\s*["']use client["']/, "Hero is a server component");
   assert.match(hero, /<WaitlistForm\b/, "renders WaitlistForm");
