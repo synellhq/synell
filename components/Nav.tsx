@@ -15,16 +15,44 @@ const LINKS = [
 export default function Nav() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    menuRef.current?.querySelector<HTMLElement>("a[href]")?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
         toggleRef.current?.focus();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const menu = menuRef.current;
+      const toggle = toggleRef.current;
+      if (!menu || !toggle) return;
+      const cycle = [
+        toggle,
+        ...Array.from(menu.querySelectorAll<HTMLElement>("a[href], button, input")),
+      ].filter(
+        (el) => !el.hasAttribute("disabled") && el.getClientRects().length > 0,
+      );
+      if (cycle.length === 0) return;
+      const first = cycle[0];
+      const last = cycle[cycle.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active !== null && cycle.includes(active);
+      if (!inside) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
     const mql = window.matchMedia("(min-width: 768px)");
@@ -81,6 +109,7 @@ export default function Nav() {
       </div>
       {open && (
         <div
+          ref={menuRef}
           id="mobile-menu"
           className="fixed inset-0 z-40 overflow-y-auto bg-surface pt-20 md:hidden"
         >
