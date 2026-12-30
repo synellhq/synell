@@ -19,7 +19,7 @@ npm run typecheck          # tsc --noEmit
 npm test                   # runs the unit tests, then the acceptance tests
 npm run test:unit          # node:test unit tests in tests/unit (no extra dependencies)
 npm run test:acceptance    # acceptance suite (not yet defined in package.json)
-npm run test:e2e           # planned Playwright end-to-end tests (not yet defined in package.json)
+npm run test:e2e           # Playwright end-to-end tests (chromium); run npm run build first
 npm run check:links        # lychee link check against http://localhost:3000
 npm run hash-password      # generate the admin password hash (see docs/ENV.md)
 npm run db:migrate         # apply db/migrations/*.sql to DATABASE_URL, tracked in schema_migrations
@@ -27,7 +27,9 @@ npm run db:migrate         # apply db/migrations/*.sql to DATABASE_URL, tracked 
 
 Database setup (Neon, Vercel, moving to Supabase): see docs/DATABASE.md.
 
-`test:acceptance` is not in package.json yet. Today the equivalent is `node --test 'tests/acceptance/*.test.mjs'`, which `npm test` also runs. `test:e2e` is also not defined yet: CI runs `npm run --if-present test:e2e`, so that step is skipped until the script exists.
+`test:acceptance` is not in package.json yet. Today the equivalent is `node --test 'tests/acceptance/*.test.mjs'`, which `npm test` also runs.
+
+`test:e2e` runs Playwright (config in `playwright.config.ts`, specs in `tests/e2e`). It starts the production server with `npm run start` (SITE_URL=http://localhost:3000) or reuses one already on port 3000, so run `npm run build` first. The HTML report goes to `playwright-report/`.
 
 `npm run check:links` needs the site running on localhost:3000 (`npm run build && npm run start`) and lychee installed.
 
