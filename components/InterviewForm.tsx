@@ -233,6 +233,7 @@ export default function InterviewForm() {
         <Button type="submit" disabled={submitting}>
           {submitting ? "Sending…" : "Book an interview"}
         </Button>
+        <p className="mt-3 text-sm break-words text-muted">For parents, caregivers and adults 18+. Please don&apos;t enter your child&apos;s name or details.</p>
       </div>
     </form>
   );

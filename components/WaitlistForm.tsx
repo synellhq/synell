@@ -112,6 +112,7 @@ export default function WaitlistForm({ source }: { source: "hero" | "final" }) {
           {submitting ? "Joining…" : "Join the waitlist"}
         </Button>
       </div>
+      <p className="text-sm break-words text-muted">For parents, caregivers and adults 18+. Please don&apos;t enter your child&apos;s name or details.</p>
       <p
         id={errorId}
         role="alert"

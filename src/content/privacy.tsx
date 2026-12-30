@@ -71,14 +71,8 @@ function bodies(email: string): Record<string, ReactNode> {
     ),
     "children-and-teens": (
       <>
-        <p>
-          This site is for parents and adults. Anyone under 18 should use it only with a parent&apos;s permission.
-        </p>
-        <p>
-          We do not knowingly collect personal information from children under 13, in line with the US
-          Children&apos;s Online Privacy Protection Act (COPPA). If we learn that we hold data from a child under
-          13, we delete it. If you think this has happened, write to <Mail email={email} />.
-        </p>
+        <p>This website is for parents, caregivers and adults 18+. Please don&apos;t enter your child&apos;s name or details in any form or email.</p>
+        <p>We do not knowingly collect personal information from children, and never from children under 13, in line with the US Children&apos;s Online Privacy Protection Act (COPPA). If we learn that we hold a child&apos;s details, we delete them. If you think this has happened, write to <Mail email={email} />.</p>
       </>
     ),
     "who-processes-it": (

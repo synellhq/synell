@@ -14,6 +14,10 @@ const FAQS = [
     a: "If you're under 18, a parent or guardian must consent before you use Synell.",
   },
   {
+    q: "What about my child's privacy?",
+    a: "This website is for parents, caregivers and adults 18+. Please don't enter your child's name or details in any form. We only ask for your own contact details. If a child's details reach us by mistake, we delete them.",
+  },
+  {
     q: "Is Synell clinically validated?",
     a: "No. Synell is not clinically validated yet. It shows your own data and does not replace your prescriber.",
   },
