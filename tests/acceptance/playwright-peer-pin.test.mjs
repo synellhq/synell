@@ -57,7 +57,7 @@ test("changed lock entries have matching resolved URLs and no stale or invented 
 test("next's peer range is satisfied and other pins are unchanged", () => {
   const p = lock().packages;
   assert.equal(p["node_modules/next"].peerDependencies["@playwright/test"], "^1.51.1");
-  assert.equal(p["node_modules/playwright-core"].version, "1.66.1");
+  assert.equal(p["node_modules/playwright-core"].version, "1.51.1");
   const j = pkg();
   assert.equal(j.devDependencies["@axe-core/playwright"], "4.10.1");
   assert.equal(j.dependencies.next, "^15");
