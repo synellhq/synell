@@ -15,3 +15,7 @@ out
 
 # logs
 npm-debug.log*
+
+# playwright
+playwright-report/
+test-results/

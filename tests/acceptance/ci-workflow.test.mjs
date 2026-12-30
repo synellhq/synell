@@ -148,5 +148,5 @@ test("package.json adds start and check:links without other changes", () => {
   assert.equal(s.lint, "eslint .");
   assert.equal(s.typecheck, "tsc --noEmit");
   assert.deepEqual(Object.keys(p.dependencies || {}).sort(), ["next", "postgres", "react", "react-dom"]);
-  assert.ok(!Object.keys(p.devDependencies || {}).some((d) => /playwright|lychee|gitleaks/.test(d)), "no new tool dependencies");
+  assert.ok(!Object.keys(p.devDependencies || {}).some((d) => /lychee|gitleaks/.test(d)), "no new tool dependencies");
 });

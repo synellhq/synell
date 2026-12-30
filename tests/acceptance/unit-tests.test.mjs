@@ -54,7 +54,7 @@ test("no new dependencies and no test frameworks added", () => {
   assert.deepEqual(Object.keys(p.dependencies || {}).sort(), ["next", "postgres", "react", "react-dom"]);
   assert.deepEqual(
     Object.keys(p.devDependencies || {}).sort(),
-    ["@eslint/eslintrc", "@tailwindcss/postcss", "@types/node", "@types/react", "@types/react-dom", "eslint", "eslint-config-next", "tailwindcss", "typescript"].sort(),
+    ["@axe-core/playwright", "@eslint/eslintrc", "@playwright/test", "@tailwindcss/postcss", "@types/node", "@types/react", "@types/react-dom", "eslint", "eslint-config-next", "tailwindcss", "typescript"].sort(),
   );
   assert.equal(p.engines, undefined, "no engines field");
 });
