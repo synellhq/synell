@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function Styleguide() {
   return (
-    <main>
+    <div>
       <Section className="py-12">
         <h1 className="text-4xl font-semibold tracking-tight">Synell styleguide</h1>
         <p className="mt-4 text-lg text-muted">
@@ -37,8 +37,8 @@ export default function Styleguide() {
         {VARIANTS.map(({ name, C }) => (
           <div key={name} className="mt-6">
             <h3 className="text-lg font-semibold">{name}</h3>
-            <div className="mt-3 grid gap-4 md:grid-cols-2">
-              <div className="flex flex-wrap items-end gap-6 rounded-md border border-border bg-surface p-4 text-ink">
+            <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex min-w-0 flex-wrap items-end gap-6 overflow-x-auto rounded-md border border-border bg-surface p-4 text-ink">
                 {SIZES.map((s) => (
                   <div key={`${name}-light-${s.px}`}>
                     <C className={`${s.cls} w-auto`} />
@@ -46,7 +46,7 @@ export default function Styleguide() {
                   </div>
                 ))}
               </div>
-              <div className="flex flex-wrap items-end gap-6 rounded-md border border-border bg-ink p-4 text-surface">
+              <div className="flex min-w-0 flex-wrap items-end gap-6 overflow-x-auto rounded-md border border-border bg-ink p-4 text-surface">
                 {SIZES.map((s) => (
                   <div key={`${name}-dark-${s.px}`}>
                     <C inverse className={`${s.cls} w-auto`} />
@@ -121,6 +121,6 @@ export default function Styleguide() {
           </Card>
         </div>
       </Section>
-    </main>
+    </div>
   );
 }

@@ -54,7 +54,7 @@ test("app/page.tsx renders the Hero inside main, with no placeholder h1", () => 
   const src = stripComments(read("app/page.tsx"));
   assert.match(src, /import\s+Hero\s+from\s+["'](?:@\/|(?:\.\.\/)+)components\/Hero["']/, "imports Hero");
   assert.match(src, /<Hero\b/, "renders <Hero />");
-  assert.match(src, /<main\b/, "wraps content in <main>");
+  assert.match(src, /<div\b/, "wraps content in a div (main lives in layout)");
   assert.doesNotMatch(src, /<h1\b/, "page has no h1 of its own");
   assert.doesNotMatch(src, /Sign up for an interview/, "placeholder CTA removed");
 });

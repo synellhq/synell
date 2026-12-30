@@ -107,4 +107,5 @@ body {
   }
   .draw-line { animation: none; stroke-dashoffset: 0 !important; }
   .rail-fill { animation: none; transform: none; }
+  .hero-enter > * { animation: none !important; opacity: 1; transform: none; }
 }

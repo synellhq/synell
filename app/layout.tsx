@@ -63,9 +63,9 @@ export default async function RootLayout({
           Skip to content
         </a>
         <Nav />
-        <div id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} className="outline-none">
           {children}
-        </div>
+        </main>
         <Footer />
         <PageviewTracker consent={consent} />
         <ConsentBanner consent={consent} />

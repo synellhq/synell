@@ -50,8 +50,8 @@ const FILES = {
 
 function mainTags() {
   const src = stripComments(read("app/page.tsx"));
-  const m = src.match(/<main\b[^>]*>([\s\S]*?)<\/main>/);
-  assert.ok(m, "app/page.tsx renders a <main>");
+  const m = src.match(/<div\b[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(m, "app/page.tsx renders a wrapper div");
   return [...m[1].matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)].map((x) => x[1]);
 }
 

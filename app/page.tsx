@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <main>
+    <div>
       <Hero />
       <Problem />
       <NextSixMonths />
@@ -35,6 +35,6 @@ export default function Home() {
       <Interviews />
       <FAQ />
       <FinalCta />
-    </main>
+    </div>
   );
 }
